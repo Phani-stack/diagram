@@ -30,14 +30,17 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def _get_or_create_user(db: Session, email: str) -> User:
+def _get_or_create_user(db: Session, email: str, password: str | None = None) -> User:
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
-        user = User(email=email, password_hash="")
+        user = User(email=email, password_hash=hash_password(password) if password else "")
         user.settings = UserSettings(provider="groq", model="", api_key_encrypted="")
         db.add(user)
         db.commit()
         db.refresh(user)
+    elif password and not user.password_hash:
+        user.password_hash = hash_password(password)
+        db.commit()
     return user
 
 
@@ -95,7 +98,7 @@ def otp_verify(payload: OtpVerify, db: Session = Depends(get_db)) -> Token:
         )
     otp.used = True
     db.commit()
-    user = _get_or_create_user(db, email)
+    user = _get_or_create_user(db, email, payload.password)
     return Token(access_token=create_access_token(str(user.id)))
 
 

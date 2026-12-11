@@ -35,6 +35,7 @@ class OtpRequestOut(BaseModel):
 class OtpVerify(BaseModel):
     email: EmailStr
     code: str
+    password: str | None = None
 
 
 class UserOut(BaseModel):

@@ -7,7 +7,6 @@ type Mode = 'otp' | 'password'
 
 export default function LoginScreen() {
   const login = useAuthStore((s) => s.login)
-  const register = useAuthStore((s) => s.register)
   const loginWithOtp = useAuthStore((s) => s.loginWithOtp)
 
   const [mode, setMode] = useState<Mode>('otp')
@@ -16,6 +15,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [devCode, setDevCode] = useState<string | null>(null)
+  const [registering, setRegistering] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,7 +43,7 @@ export default function LoginScreen() {
     setBusy(true)
     resetError()
     try {
-      await loginWithOtp(email.trim(), code.trim())
+      await loginWithOtp(email.trim(), code.trim(), registering ? password : undefined)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid code')
     } finally {
@@ -68,8 +68,16 @@ export default function LoginScreen() {
     setBusy(true)
     resetError()
     try {
-      if (isRegister) await register(em, password)
-      else await login(em, password)
+      if (isRegister) {
+        // Registration requires email verification: send a code, then verify.
+        const res = await api.requestOtp(em)
+        setDevCode(res.dev_code ?? null)
+        setRegistering(true)
+        setMode('otp')
+        setOtpStep('code')
+      } else {
+        await login(em, password)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
@@ -114,6 +122,7 @@ export default function LoginScreen() {
             onClick={() => {
               setMode('otp')
               setOtpStep('email')
+              setRegistering(false)
               resetError()
             }}
             className={`flex-1 h-8 rounded-lg text-sm font-medium transition ${
@@ -125,6 +134,7 @@ export default function LoginScreen() {
           <button
             onClick={() => {
               setMode('password')
+              setRegistering(false)
               resetError()
             }}
             className={`flex-1 h-8 rounded-lg text-sm font-medium transition ${
@@ -201,6 +211,7 @@ export default function LoginScreen() {
                 setOtpStep('email')
                 setCode('')
                 setDevCode(null)
+                setRegistering(false)
                 resetError()
               }}
               className="w-full h-9 rounded-xl text-sm text-gray-500 hover:bg-[#f2f2f5] flex items-center justify-center gap-1.5"
