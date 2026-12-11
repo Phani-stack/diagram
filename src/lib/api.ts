@@ -1,6 +1,6 @@
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ??
-  (import.meta.env.PROD ? '/api' : 'http://localhost:8000')
+  (import.meta.env.PROD ? '' : 'http://localhost:8000')
 
 export interface ProviderInfo {
   id: string
