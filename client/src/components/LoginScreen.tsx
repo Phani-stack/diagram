@@ -51,14 +51,25 @@ export default function LoginScreen() {
     }
   }
 
-  const passwordSubmit = async (e: React.FormEvent, isRegister: boolean) => {
+  const passwordSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (busy) return
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const isRegister = submitter?.value === 'register'
+    const em = email.trim()
+    if (!em.includes('@')) {
+      setError('Please enter a valid email address.')
+      return
+    }
+    if (isRegister && password.length < 6) {
+      setError('Password must be at least 6 characters.')
+      return
+    }
     setBusy(true)
     resetError()
     try {
-      if (isRegister) await register(email.trim(), password)
-      else await login(email.trim(), password)
+      if (isRegister) await register(em, password)
+      else await login(em, password)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
@@ -200,7 +211,7 @@ export default function LoginScreen() {
         )}
 
         {mode === 'password' && (
-          <form onSubmit={(e) => passwordSubmit(e, false)} className="space-y-3.5">
+          <form onSubmit={passwordSubmit} className="space-y-3.5">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5">Email</label>
               <input
@@ -218,15 +229,17 @@ export default function LoginScreen() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="At least 6 characters"
                 className="w-full h-11 px-3.5 rounded-xl border border-gray-200 bg-white text-sm outline-none transition focus:border-[#6965db] focus:ring-2 focus:ring-[#6965db]/15"
               />
             </div>
             {error && <ErrorBox message={error} />}
             <button
               type="submit"
+              value="login"
               disabled={busy}
               className="w-full h-11 rounded-xl bg-[#6965db] text-white text-sm font-medium hover:bg-[#5a56c7] disabled:opacity-50 flex items-center justify-center gap-2 transition"
             >
@@ -234,9 +247,9 @@ export default function LoginScreen() {
               Sign in
             </button>
             <button
-              type="button"
+              type="submit"
+              value="register"
               disabled={busy}
-              onClick={(e) => passwordSubmit(e as unknown as React.FormEvent, true)}
               className="w-full h-9 rounded-xl text-sm text-[#4a47b1] font-medium hover:bg-[#f1f0ff]"
             >
               Create an account
