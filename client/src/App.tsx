@@ -14,12 +14,13 @@ import { measureTextBox } from './core/elements'
 import { useAppStore } from './store/useAppStore'
 import { useSceneStore } from './store/useSceneStore'
 import { useAuthStore } from './store/useAuthStore'
-import { useExplorerStore, loadData, saveData } from './store/useExplorerStore'
+import { useExplorerStore, hydrateExplorer, saveData } from './store/useExplorerStore'
 import type { ExcalidrawDataElement } from './core/types'
 
 export default function App() {
   const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
   const token = useAuthStore((s) => s.token)
+  const userId = useAuthStore((s) => s.user?.id)
   const loading = useAuthStore((s) => s.loading)
   const init = useAuthStore((s) => s.init)
   const [aiOpen, setAiOpen] = useState(false)
@@ -42,23 +43,20 @@ export default function App() {
   }, [aiWidth])
 
   useEffect(() => {
-    const data = loadData()
-    if (data) {
-      const st = useExplorerStore.getState()
-      const file =
-        st.nodes.find((n) => n.id === st.activeFileId && n.type === 'file') ??
-        st.nodes.find((n) => n.type === 'file')
-      if (file) {
-        useSceneStore.setState({
-          elements: (file.elements as ExcalidrawDataElement[]) ?? [],
-          history: { past: [], future: [] },
-        })
-      }
-      useAppStore.setState({
-        viewBackgroundColor: data.viewBackgroundColor ?? '#ffffff',
-        gridEnabled: data.gridEnabled ?? true,
+    const hydrated = hydrateExplorer()
+    const file =
+      hydrated.nodes.find((n) => n.id === hydrated.activeFileId && n.type === 'file') ??
+      hydrated.nodes.find((n) => n.type === 'file')
+    if (file) {
+      useSceneStore.setState({
+        elements: (file.elements as ExcalidrawDataElement[]) ?? [],
+        history: { past: [], future: [] },
       })
     }
+    useAppStore.setState({
+      viewBackgroundColor: hydrated.viewBackgroundColor ?? '#ffffff',
+      gridEnabled: hydrated.gridEnabled ?? true,
+    })
 
     let dirty = false
     const mark = () => {
@@ -89,7 +87,7 @@ export default function App() {
       unsubs.forEach((u) => u())
       clearInterval(timer)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     let cancelled = false

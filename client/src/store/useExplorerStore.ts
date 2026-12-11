@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useAuthStore } from './useAuthStore'
 
 export type ExplorerNode = {
   id: string
@@ -10,6 +11,12 @@ export type ExplorerNode = {
 }
 
 const STORAGE_KEY = 'excalidraw-clone-data'
+
+/** Per-account storage key so each user has their own pages. */
+function storageKey(): string {
+  const user = useAuthStore.getState().user
+  return user ? `${STORAGE_KEY}-${user.id}` : STORAGE_KEY
+}
 
 export interface PersistedData {
   nodes: ExplorerNode[]
@@ -102,7 +109,7 @@ function sanitizeNodes(nodes: ExplorerNode[]): ExplorerNode[] {
 
 export function loadData(): PersistedData | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey())
     if (!raw) return null
     const parsed = JSON.parse(raw)
     const migrated = migrate(parsed)
@@ -122,7 +129,7 @@ export function loadData(): PersistedData | null {
 
 export function saveData(data: PersistedData) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    localStorage.setItem(storageKey(), JSON.stringify(data))
   } catch {
     /* storage unavailable */
   }
@@ -235,3 +242,28 @@ export const useExplorerStore = create<ExplorerStoreState>((set) => ({
       nodes: state.nodes.map((n) => (n.id === id && n.type === 'file' ? { ...n, elements } : n)),
     })),
 }))
+
+/**
+ * Reloads the explorer from the current user's storage. Call this after login
+ * so each account sees only its own pages.
+ */
+export function hydrateExplorer(): {
+  nodes: ExplorerNode[]
+  activeFileId: string
+  viewBackgroundColor?: string
+  gridEnabled?: boolean
+} {
+  const data = loadData()
+  const nodes = data?.nodes ?? [makeFile('Page 1', null)]
+  const active =
+    data && nodes.some((n) => n.id === data.activeFileId && n.type === 'file')
+      ? data.activeFileId
+      : (nodes.find((n) => n.type === 'file')?.id ?? nodes[0].id)
+  useExplorerStore.setState({ nodes, activeFileId: active })
+  return {
+    nodes,
+    activeFileId: active,
+    viewBackgroundColor: data?.viewBackgroundColor,
+    gridEnabled: data?.gridEnabled,
+  }
+}
