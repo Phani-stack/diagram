@@ -23,21 +23,6 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
-class OtpRequest(BaseModel):
-    email: EmailStr
-
-
-class OtpRequestOut(BaseModel):
-    sent: bool
-    dev_code: str | None = None
-
-
-class OtpVerify(BaseModel):
-    email: EmailStr
-    code: str
-    password: str | None = None
-
-
 class UserOut(BaseModel):
     id: int
     email: EmailStr

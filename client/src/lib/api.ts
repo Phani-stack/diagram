@@ -94,16 +94,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  requestOtp: (email: string) =>
-    request<{ sent: boolean; dev_code?: string | null }>('/auth/otp/request', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    }),
-  verifyOtp: (email: string, code: string, password?: string) =>
-    request<{ access_token: string }>('/auth/otp/verify', {
-      method: 'POST',
-      body: JSON.stringify({ email, code, password: password ?? null }),
-    }),
   me: () => request<AuthUser>('/auth/me'),
   providers: () => request<ProviderInfo[]>('/providers'),
   getSettings: () => request<SettingsOut>('/settings'),
