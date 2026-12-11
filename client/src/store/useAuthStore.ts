@@ -9,6 +9,7 @@ interface AuthState {
   init: () => Promise<void>
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string) => Promise<void>
+  loginWithOtp: (email: string, code: string) => Promise<void>
   logout: () => void
 }
 
@@ -41,6 +42,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   register: async (email, password) => {
     set({ error: null })
     const { access_token } = await api.register(email, password)
+    setToken(access_token)
+    const user = await api.me()
+    set({ token: access_token, user })
+  },
+  loginWithOtp: async (email, code) => {
+    set({ error: null })
+    const { access_token } = await api.verifyOtp(email, code)
     setToken(access_token)
     const user = await api.me()
     set({ token: access_token, user })
