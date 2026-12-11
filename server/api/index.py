@@ -9,8 +9,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# Make the backend package importable (repo_root/server).
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
+# Make the backend package importable (server/).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi import FastAPI  # noqa: E402
 from app.main import app as backend  # noqa: E402

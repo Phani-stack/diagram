@@ -2,10 +2,13 @@
 REM Rebuild the UI and start the server (Windows cmd).
 REM Usage:  run.bat
 echo Building UI...
+pushd client
 call npm run build
-if errorlevel 1 (
+set CODE=%errorlevel%
+popd
+if not "%CODE%"=="0" (
   echo Build failed.
-  exit /b %errorlevel%
+  exit /b %CODE%
 )
 echo Starting server on http://localhost:8000 ...
 cd server

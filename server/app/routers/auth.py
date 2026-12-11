@@ -1,14 +1,13 @@
 """Authentication routes: register, login, current user."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user
 from ..models import User, UserSettings
-from ..rate_limit import limiter
 from ..schemas import Token, UserCreate, UserLogin, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
@@ -16,8 +15,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/minute")
-def register(request: Request, payload: UserCreate, db: Session = Depends(get_db)) -> Token:
+def register(payload: UserCreate, db: Session = Depends(get_db)) -> Token:
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
@@ -30,8 +28,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
 
 
 @router.post("/login", response_model=Token)
-@limiter.limit("10/minute")
-def login(request: Request, payload: UserLogin, db: Session = Depends(get_db)) -> Token:
+def login(payload: UserLogin, db: Session = Depends(get_db)) -> Token:
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(

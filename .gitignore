@@ -1,1 +1,25 @@
-/node_modules
+# Node
+node_modules
+client/node_modules
+dist
+client/dist
+*.local
+
+# Env files (keep the example)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local database
+server/data/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store

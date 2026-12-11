@@ -77,7 +77,7 @@ def health() -> dict[str, str]:
 
 # ------------------------------------------------------------------ static UI
 # server/app/main.py -> server/app -> server -> project root -> dist
-DIST_DIR = Path(__file__).resolve().parent.parent.parent / "dist"
+DIST_DIR = Path(__file__).resolve().parent.parent.parent / "client" / "dist"
 
 if DIST_DIR.is_dir() and not os.getenv("VERCEL"):
     assets_dir = DIST_DIR / "assets"
