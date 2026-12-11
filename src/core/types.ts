@@ -1,0 +1,187 @@
+import { customAlphabet } from 'nanoid'
+const nanoid = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 12)
+
+export type ElementType =
+  | 'rectangle'
+  | 'diamond'
+  | 'ellipse'
+  | 'arrow'
+  | 'line'
+  | 'freedraw'
+  | 'text'
+  | 'image'
+  | 'frame'
+  | 'class'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface BoundElement {
+  elementId: string
+  focus: number
+  gap: number
+}
+
+export interface ElementBase {
+  id: string
+  type: ElementType
+  x: number
+  y: number
+  width: number
+  height: number
+  angle: number
+  strokeColor: string
+  backgroundColor: string
+  fillStyle: 'hachure' | 'cross-hatch' | 'solid'
+  strokeWidth: number
+  strokeStyle: 'solid' | 'dashed' | 'dotted'
+  roughness: 0 | 1 | 2
+  opacity: number
+  seed: number
+  version: number
+  versionNonce: number
+  index: string
+  groupIds: string[]
+  boundElements: BoundElement[] | null
+  isDeleted: boolean
+  locked: boolean
+  roundness: { type: number } | null
+  updated: number
+}
+
+export interface TextElement extends ElementBase {
+  type: 'text'
+  text: string
+  fontSize: number
+  fontFamily: string
+  textAlign: 'left' | 'center' | 'right'
+  verticalAlign: 'top' | 'middle' | 'bottom'
+  containerId: string | null
+  width: number
+  height: number
+}
+
+export type ArrowHeadType =
+  | 'solid-triangle'
+  | 'hollow-triangle'
+  | 'solid-diamond'
+  | 'hollow-diamond'
+
+export type ArrowRouting = 'straight' | 'elbow' | 'curved'
+
+export interface ArrowElement extends ElementBase {
+  type: 'arrow'
+  points: Point[]
+  startBinding: { elementId: string; focus: number; gap: number } | null
+  endBinding: { elementId: string; focus: number; gap: number } | null
+  startArrowhead: string | null
+  endArrowhead: string | null
+  arrowHead?: ArrowHeadType
+  routing?: ArrowRouting
+}
+
+export interface LineElement extends ElementBase {
+  type: 'line'
+  points: Point[]
+  startBinding: { elementId: string; focus: number; gap: number } | null
+  endBinding: { elementId: string; focus: number; gap: number } | null
+  startArrowhead: string | null
+  endArrowhead: string | null
+  routing?: ArrowRouting
+}
+
+export interface FreedrawElement extends ElementBase {
+  type: 'freedraw'
+  points: Point[]
+  pressures?: number[]
+}
+
+export interface RectangleElement extends ElementBase {
+  type: 'rectangle'
+  name?: string
+}
+
+export interface DiamondElement extends ElementBase {
+  type: 'diamond'
+  name?: string
+}
+
+export interface EllipseElement extends ElementBase {
+  type: 'ellipse'
+  name?: string
+}
+
+export interface ImageElement extends ElementBase {
+  type: 'image'
+  fileId: string
+  scale: number
+  rotation?: number
+}
+
+export interface FrameElement extends ElementBase {
+  type: 'frame'
+  name?: string
+  x: number
+  y: number
+  width: number
+  height: number
+  angle: number
+  seed: number
+  version: number
+  versionNonce: number
+  index: string
+  frameId: string
+  background: string
+  strokeColor: string
+  strokeWidth: number
+  radius: number
+  boundElements: any[]
+  padding: number
+}
+
+export interface ClassElement extends ElementBase {
+  type: 'class'
+  title: string
+  attributes: string
+  methods: string
+  stereotype?: string
+}
+
+export type ExcalidrawDataElement =
+  | TextElement
+  | ArrowElement
+  | LineElement
+  | FreedrawElement
+  | RectangleElement
+  | DiamondElement
+  | EllipseElement
+  | ImageElement
+  | FrameElement
+  | ClassElement
+
+export interface AppState {
+  activeTool: string
+  toolLocked: boolean
+  previousTool: string
+  selectedElementIds: Record<string, true>
+  scrollX: number
+  scrollY: number
+  zoom: number
+  theme: 'light' | 'dark'
+  gridEnabled: boolean
+  editingTextId: string | null
+  draggingElement: string | null
+  currentItemStyle: Partial<ElementBase>
+  currentArrowHead: 'none' | ArrowHeadType
+  viewBackgroundColor: string
+}
+
+export function generateId(): string {
+  return nanoid()
+}
+
+export function generateSeed(): number {
+  return Math.floor(Math.random() * 100000)
+}

@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react'
+import { Loader2, Sparkles } from 'lucide-react'
+import Canvas from './components/Canvas'
+import Toolbar from './components/Toolbar'
+import UndoRedo from './components/UndoRedo'
+import ZoomControls from './components/ZoomControls'
+import PropertiesPanel from './components/PropertiesPanel'
+import ExplorerPanel from './components/ExplorerPanel'
+import AiPanel from './components/AiPanel'
+import LoginScreen from './components/LoginScreen'
+import AiSettingsModal from './components/AiSettingsModal'
+import Minimap from './components/Minimap'
+import { measureTextBox } from './core/elements'
+import { useAppStore } from './store/useAppStore'
+import { useSceneStore } from './store/useSceneStore'
+import { useAuthStore } from './store/useAuthStore'
+import { useExplorerStore, loadData, saveData } from './store/useExplorerStore'
+import type { ExcalidrawDataElement } from './core/types'
+
+export default function App() {
+  const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
+  const token = useAuthStore((s) => s.token)
+  const loading = useAuthStore((s) => s.loading)
+  const init = useAuthStore((s) => s.init)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [aiWidth, setAiWidth] = useState(() => {
+    const saved = Number(sessionStorage.getItem('excalidraw-ai-width'))
+    return saved >= 300 && saved <= 640 ? saved : 380
+  })
+
+  useEffect(() => {
+    init()
+  }, [init])
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('excalidraw-ai-width', String(aiWidth))
+    } catch {
+      /* ignore */
+    }
+  }, [aiWidth])
+
+  useEffect(() => {
+    const data = loadData()
+    if (data) {
+      const st = useExplorerStore.getState()
+      const file =
+        st.nodes.find((n) => n.id === st.activeFileId && n.type === 'file') ??
+        st.nodes.find((n) => n.type === 'file')
+      if (file) {
+        useSceneStore.setState({
+          elements: (file.elements as ExcalidrawDataElement[]) ?? [],
+          history: { past: [], future: [] },
+        })
+      }
+      useAppStore.setState({
+        viewBackgroundColor: data.viewBackgroundColor ?? '#ffffff',
+        gridEnabled: data.gridEnabled ?? true,
+      })
+    }
+
+    let dirty = false
+    const mark = () => {
+      dirty = true
+    }
+    const unsubs = [
+      useExplorerStore.subscribe(mark),
+      useSceneStore.subscribe(mark),
+      useAppStore.subscribe(mark),
+    ]
+    const timer = setInterval(() => {
+      if (!dirty) return
+      dirty = false
+      const st = useExplorerStore.getState()
+      const nodes = st.nodes.map((n) =>
+        n.id === st.activeFileId && n.type === 'file'
+          ? { ...n, elements: useSceneStore.getState().elements }
+          : n
+      )
+      saveData({
+        nodes,
+        activeFileId: st.activeFileId,
+        viewBackgroundColor: useAppStore.getState().viewBackgroundColor,
+        gridEnabled: useAppStore.getState().gridEnabled,
+      })
+    }, 500)
+    return () => {
+      unsubs.forEach((u) => u())
+      clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const remeasureAll = () => {
+      if (cancelled) return
+      const { elements, setElements } = useSceneStore.getState()
+      if (!elements.some((el) => el.type === 'text')) return
+      setElements(
+        elements.map((el) => {
+          if (el.type !== 'text') return el
+          const box = measureTextBox(el.text, el.fontSize ?? 20, el.fontFamily)
+          return { ...el, width: box.width, height: box.height, version: el.version + 1, updated: Date.now() }
+        })
+      )
+    }
+    document.fonts?.ready.then(remeasureAll)
+    document.fonts?.load('20px "JetBrains Mono"').then(remeasureAll)
+    document.fonts?.addEventListener?.('loadingdone', remeasureAll)
+    return () => {
+      cancelled = true
+      document.fonts?.removeEventListener?.('loadingdone', remeasureAll)
+    }
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-[#f5f5f4]">
+        <Loader2 size={22} className="animate-spin text-[#6965db]" />
+      </div>
+    )
+  }
+
+  if (!token) {
+    return <LoginScreen />
+  }
+
+  return (
+    <div className="w-full h-full flex" style={{ background: viewBackgroundColor }}>
+      <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />
+      <div className="flex-1 relative min-w-0">
+        <Canvas />
+        <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} />
+        <UndoRedo />
+        <ZoomControls />
+        <PropertiesPanel />
+        <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />
+
+        <div
+          className="absolute top-4 z-20 flex items-center gap-2 transition-[right] duration-200"
+          style={{ right: aiOpen ? aiWidth + 16 : 16 }}
+        >
+          <button
+            title="AI diagram assistant"
+            onClick={() => setAiOpen((v) => !v)}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+              aiOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+            }`}
+          >
+            <Sparkles size={16} />
+          </button>
+        </div>
+
+        <AiPanel
+          open={aiOpen}
+          onClose={() => setAiOpen(false)}
+          width={aiWidth}
+          onWidthChange={setAiWidth}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+
+        {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}
+      </div>
+    </div>
+  )
+}
