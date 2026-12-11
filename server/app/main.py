@@ -6,6 +6,7 @@ Serves the API and, when a production build exists, the built frontend from
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -78,7 +79,7 @@ def health() -> dict[str, str]:
 # server/app/main.py -> server/app -> server -> project root -> dist
 DIST_DIR = Path(__file__).resolve().parent.parent.parent / "dist"
 
-if DIST_DIR.is_dir():
+if DIST_DIR.is_dir() and not os.getenv("VERCEL"):
     assets_dir = DIST_DIR / "assets"
     if assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")

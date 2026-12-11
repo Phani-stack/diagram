@@ -12,7 +12,10 @@ load_dotenv()
 class Settings:
     def __init__(self) -> None:
         self.secret_key: str = os.getenv("SECRET_KEY", "dev-insecure-secret-change-me")
-        self.database_url: str = os.getenv("DATABASE_URL", "sqlite:///./data/app.db")
+        # Vercel's filesystem is ephemeral; use /tmp there (or set DATABASE_URL
+        # to a Postgres URL for persistence).
+        default_db = "sqlite:////tmp/app.db" if os.getenv("VERCEL") else "sqlite:///./data/app.db"
+        self.database_url: str = os.getenv("DATABASE_URL", default_db)
         self.cors_origins: list[str] = [
             o.strip()
             for o in os.getenv(
