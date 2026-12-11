@@ -50,14 +50,21 @@ export function setToken(token: string | null): void {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken()
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers ?? {}),
-    },
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers ?? {}),
+      },
+    })
+  } catch {
+    throw new Error(
+      `Cannot reach the server at ${API_URL}. Make sure the backend is deployed and VITE_API_URL is set.`
+    )
+  }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`
     try {
