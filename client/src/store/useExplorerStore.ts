@@ -267,3 +267,26 @@ export function hydrateExplorer(): {
     gridEnabled: data?.gridEnabled,
   }
 }
+
+/** Hydrates the explorer from server-provided workspace data. */
+export function hydrateFromData(data: Record<string, unknown> | null): {
+  nodes: ExplorerNode[]
+  activeFileId: string
+  viewBackgroundColor?: string
+  gridEnabled?: boolean
+} {
+  const migrated = data ? migrate(data) : null
+  const nodes = migrated ? sanitizeNodes(migrated.nodes) : [makeFile('Page 1', null)]
+  const active =
+    migrated && nodes.some((n) => n.id === migrated.activeFileId && n.type === 'file')
+      ? migrated.activeFileId
+      : (nodes.find((n) => n.type === 'file')?.id ?? nodes[0].id)
+  useExplorerStore.setState({ nodes, activeFileId: active })
+  return {
+    nodes,
+    activeFileId: active,
+    viewBackgroundColor:
+      typeof data?.viewBackgroundColor === 'string' ? data.viewBackgroundColor : undefined,
+    gridEnabled: data?.gridEnabled !== false,
+  }
+}

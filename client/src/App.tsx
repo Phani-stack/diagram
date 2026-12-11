@@ -14,7 +14,8 @@ import { measureTextBox } from './core/elements'
 import { useAppStore } from './store/useAppStore'
 import { useSceneStore } from './store/useSceneStore'
 import { useAuthStore } from './store/useAuthStore'
-import { useExplorerStore, hydrateExplorer, saveData } from './store/useExplorerStore'
+import { useExplorerStore, hydrateExplorer, hydrateFromData, saveData } from './store/useExplorerStore'
+import { api } from './lib/api'
 import type { ExcalidrawDataElement } from './core/types'
 
 export default function App() {
@@ -43,20 +44,38 @@ export default function App() {
   }, [aiWidth])
 
   useEffect(() => {
-    const hydrated = hydrateExplorer()
-    const file =
-      hydrated.nodes.find((n) => n.id === hydrated.activeFileId && n.type === 'file') ??
-      hydrated.nodes.find((n) => n.type === 'file')
-    if (file) {
-      useSceneStore.setState({
-        elements: (file.elements as ExcalidrawDataElement[]) ?? [],
-        history: { past: [], future: [] },
+    let cancelled = false
+
+    const applyHydrated = (hydrated: ReturnType<typeof hydrateExplorer>) => {
+      const file =
+        hydrated.nodes.find((n) => n.id === hydrated.activeFileId && n.type === 'file') ??
+        hydrated.nodes.find((n) => n.type === 'file')
+      if (file) {
+        useSceneStore.setState({
+          elements: (file.elements as ExcalidrawDataElement[]) ?? [],
+          history: { past: [], future: [] },
+        })
+      }
+      useAppStore.setState({
+        viewBackgroundColor: hydrated.viewBackgroundColor ?? '#ffffff',
+        gridEnabled: hydrated.gridEnabled ?? true,
       })
     }
-    useAppStore.setState({
-      viewBackgroundColor: hydrated.viewBackgroundColor ?? '#ffffff',
-      gridEnabled: hydrated.gridEnabled ?? true,
-    })
+
+    // Prefer the server workspace (per account); fall back to the local cache.
+    ;(async () => {
+      let hydrated: ReturnType<typeof hydrateExplorer> | null = null
+      try {
+        const { data } = await api.getWorkspace()
+        if (data && Object.keys(data).length > 0) {
+          hydrated = hydrateFromData(data)
+        }
+      } catch {
+        /* offline / not configured */
+      }
+      if (!hydrated) hydrated = hydrateExplorer()
+      if (!cancelled) applyHydrated(hydrated)
+    })()
 
     let dirty = false
     const mark = () => {
@@ -76,14 +95,17 @@ export default function App() {
           ? { ...n, elements: useSceneStore.getState().elements }
           : n
       )
-      saveData({
+      const payload = {
         nodes,
         activeFileId: st.activeFileId,
         viewBackgroundColor: useAppStore.getState().viewBackgroundColor,
         gridEnabled: useAppStore.getState().gridEnabled,
-      })
+      }
+      saveData(payload)
+      api.saveWorkspace(payload as unknown as Record<string, unknown>).catch(() => {})
     }, 500)
     return () => {
+      cancelled = true
       unsubs.forEach((u) => u())
       clearInterval(timer)
     }

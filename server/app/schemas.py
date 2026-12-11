@@ -65,6 +65,14 @@ class ModelInfo(BaseModel):
     label: str
 
 
+class WorkspaceIn(BaseModel):
+    data: dict[str, Any]
+
+
+class WorkspaceOut(BaseModel):
+    data: dict[str, Any]
+
+
 class ProviderInfo(BaseModel):
     id: ProviderId
     label: str

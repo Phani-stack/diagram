@@ -123,4 +123,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ prompt, history, canvas_summary: canvasSummary }),
     }),
+  getWorkspace: () => request<{ data: Record<string, unknown> }>('/workspace'),
+  saveWorkspace: (data: Record<string, unknown>) =>
+    request<{ data: Record<string, unknown> }>('/workspace', {
+      method: 'PUT',
+      body: JSON.stringify({ data }),
+    }),
 }

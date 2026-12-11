@@ -1,13 +1,15 @@
 """Per-user AI provider settings, saved configs and the provider catalogue."""
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user
-from ..models import ProviderConfig, User, UserSettings
+from ..models import ProviderConfig, User, UserSettings, Workspace
 from ..providers import PROVIDERS, ProviderError, list_models
 from ..schemas import (
     ModelInfo,
@@ -16,6 +18,8 @@ from ..schemas import (
     ProviderInfo,
     SettingsIn,
     SettingsOut,
+    WorkspaceIn,
+    WorkspaceOut,
 )
 from ..security import decrypt_api_key, encrypt_api_key, mask_api_key
 
@@ -232,3 +236,33 @@ def activate_config(
         has_api_key=bool(api_key),
         api_key_masked=mask_api_key(api_key),
     )
+
+
+# ------------------------------------------------------------------ workspace
+
+@router.get("/workspace", response_model=WorkspaceOut)
+def get_workspace(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> WorkspaceOut:
+    ws = db.scalar(select(Workspace).where(Workspace.user_id == user.id))
+    if ws is None or not ws.data:
+        return WorkspaceOut(data={})
+    try:
+        return WorkspaceOut(data=json.loads(ws.data))
+    except json.JSONDecodeError:
+        return WorkspaceOut(data={})
+
+
+@router.put("/workspace", response_model=WorkspaceOut)
+def save_workspace(
+    payload: WorkspaceIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> WorkspaceOut:
+    ws = db.scalar(select(Workspace).where(Workspace.user_id == user.id))
+    if ws is None:
+        ws = Workspace(user_id=user.id, data="")
+        db.add(ws)
+    ws.data = json.dumps(payload.data)
+    db.commit()
+    return WorkspaceOut(data=payload.data)
