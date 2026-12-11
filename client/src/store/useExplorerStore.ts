@@ -160,12 +160,9 @@ export function collectIds(nodes: ExplorerNode[], id: string): string[] {
   return out
 }
 
-const loaded = loadData()
-const initialNodes: ExplorerNode[] = loaded?.nodes ?? [makeFile('Page 1', null)]
-const initialActive =
-  loaded && initialNodes.some((n) => n.id === loaded.activeFileId && n.type === 'file')
-    ? loaded.activeFileId
-    : (initialNodes.find((n) => n.type === 'file')?.id ?? initialNodes[0].id)
+// Start empty; the backend workspace hydrates the real data on login.
+const initialNodes: ExplorerNode[] = [makeFile('Page 1', null)]
+const initialActive = initialNodes[0].id
 
 interface ExplorerStoreState {
   nodes: ExplorerNode[]

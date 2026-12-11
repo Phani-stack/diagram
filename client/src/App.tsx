@@ -14,7 +14,7 @@ import { measureTextBox } from './core/elements'
 import { useAppStore } from './store/useAppStore'
 import { useSceneStore } from './store/useSceneStore'
 import { useAuthStore } from './store/useAuthStore'
-import { useExplorerStore, hydrateExplorer, hydrateFromData, saveData } from './store/useExplorerStore'
+import { useExplorerStore, hydrateFromData } from './store/useExplorerStore'
 import { api } from './lib/api'
 import type { ExcalidrawDataElement } from './core/types'
 
@@ -46,7 +46,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
 
-    const applyHydrated = (hydrated: ReturnType<typeof hydrateExplorer>) => {
+    const applyHydrated = (hydrated: ReturnType<typeof hydrateFromData>) => {
       const file =
         hydrated.nodes.find((n) => n.id === hydrated.activeFileId && n.type === 'file') ??
         hydrated.nodes.find((n) => n.type === 'file')
@@ -62,18 +62,22 @@ export default function App() {
       })
     }
 
-    // Prefer the server workspace (per account); fall back to the local cache.
+    // Logged out: clear everything so the next account starts clean.
+    if (!userId) {
+      useExplorerStore.setState({ nodes: [], activeFileId: '' })
+      useSceneStore.setState({ elements: [], history: { past: [], future: [] } })
+      return
+    }
+
+    // The backend is the single source of truth (per account).
     ;(async () => {
-      let hydrated: ReturnType<typeof hydrateExplorer> | null = null
+      let hydrated: ReturnType<typeof hydrateFromData>
       try {
         const { data } = await api.getWorkspace()
-        if (data && Object.keys(data).length > 0) {
-          hydrated = hydrateFromData(data)
-        }
+        hydrated = hydrateFromData(data && Object.keys(data).length > 0 ? data : null)
       } catch {
-        /* offline / not configured */
+        hydrated = hydrateFromData(null)
       }
-      if (!hydrated) hydrated = hydrateExplorer()
       if (!cancelled) applyHydrated(hydrated)
     })()
 
@@ -101,7 +105,6 @@ export default function App() {
         viewBackgroundColor: useAppStore.getState().viewBackgroundColor,
         gridEnabled: useAppStore.getState().gridEnabled,
       }
-      saveData(payload)
       api.saveWorkspace(payload as unknown as Record<string, unknown>).catch(() => {})
     }, 500)
     return () => {
