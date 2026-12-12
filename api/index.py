@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse  # noqa: E402
 
 _import_error: str | None = None
 try:
-    from app.main import app  # noqa: F401,E402
+    from server.app.main import app  # noqa: F401,E402
 except Exception as exc:  # pragma: no cover
     app = FastAPI()  # type: ignore[assignment]
     _import_error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}"
