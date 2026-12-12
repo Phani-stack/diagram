@@ -23,7 +23,10 @@ except Exception as exc:  # pragma: no cover
     app = FastAPI()  # type: ignore[assignment]
     _import_error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}"
 
-    @app.get("/{full_path:path}")
+    @app.api_route(
+        "/{full_path:path}",
+        methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    )
     def _diagnostic(full_path: str) -> JSONResponse:
         return JSONResponse(
             status_code=500,
