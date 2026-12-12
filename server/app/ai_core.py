@@ -79,7 +79,7 @@ RULES:
 - Colors must be hex (#rrggbb). Palette: #1e1e1e, #e03131, #2f9e44, #1971c2, #f08c00, #a5d8ff, #b2f2bb, #ffec99, #ffc9c9, #ffffff.
 - Be precise and literal: follow the user's command exactly, and only change what was asked."""
 
-CHAT_PROMPT = """You are a helpful assistant embedded in a diagram editor. Answer the user's question clearly and concisely in plain text (a few short sentences). Do not return JSON or code fences. If the user asks you to draw or edit a diagram, briefly say you can do that and ask them to describe what they want."""
+CHAT_PROMPT = """You are a helpful assistant embedded in a diagram editor. Answer the user's question clearly and concisely in plain text. Do not return JSON or code fences. If the user asks for code or a program, return the code as plain text. If the user asks you to draw or edit a diagram, briefly say you can do that and ask them to describe what they want."""
 
 PROMPTS = {"uml": UML_PROMPT, "sketch": SKETCH_PROMPT, "edit": EDIT_PROMPT}
 
@@ -202,12 +202,18 @@ def detect_mode(prompt: str, has_canvas: bool) -> str:
             p,
         )
     )
+    is_code_request = bool(
+        re.search(
+            r"\b(program|code|script|function|algorithm|snippet|implementation|source code)\b",
+            p,
+        )
+    )
     if is_diagram or is_plural_classes:
         return "uml"
     if is_draw:
         return "sketch"
-    # General knowledge questions get a plain-text answer instead of JSON.
-    if is_question and not is_canvas_question and not is_diagram and not is_draw:
+    # General knowledge / code questions get a plain-text answer instead of JSON.
+    if (is_question or is_code_request) and not is_canvas_question and not is_diagram and not is_draw:
         return "chat"
     if has_canvas:
         return "edit"
@@ -560,13 +566,38 @@ def _build_messages(mode: str, prompt: str, history: list[dict], canvas_summary:
     return messages
 
 
-def _wrap_words(text: str, per_line: int = 15) -> str:
-    """Wrap text into lines of at most ``per_line`` words to avoid overflow."""
-    words = text.split()
-    if not words:
+def _clean_answer(text: str) -> str:
+    """If the model wrapped its answer in element JSON, extract the text."""
+    stripped = text.strip()
+    if not (stripped.startswith("[") or stripped.startswith("{")):
         return text
-    lines = [" ".join(words[i : i + per_line]) for i in range(0, len(words), per_line)]
-    return "\n".join(lines)
+    try:
+        data = json.loads(stripped)
+    except json.JSONDecodeError:
+        return text
+    items = data if isinstance(data, list) else [data]
+    texts: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("text"), str):
+            texts.append(item["text"])
+        elif isinstance(item.get("element"), dict) and isinstance(item["element"].get("text"), str):
+            texts.append(item["element"]["text"])
+    return "\n".join(texts) if texts else text
+
+
+def _wrap_words(text: str, per_line: int = 15) -> str:
+    """Wrap long lines at ``per_line`` words while preserving existing breaks."""
+    out: list[str] = []
+    for line in text.split("\n"):
+        words = line.split()
+        if len(words) <= per_line:
+            out.append(line)
+            continue
+        for i in range(0, len(words), per_line):
+            out.append(" ".join(words[i : i + per_line]))
+    return "\n".join(out)
 
 
 async def _chat_answer(
@@ -581,7 +612,7 @@ async def _chat_answer(
     messages.extend({"role": m["role"], "content": m["content"]} for m in recent)
     messages.append({"role": "user", "content": prompt})
     content = await call_provider(provider, api_key, model, messages, 0.7, json_mode=False)
-    text = _wrap_words(content.strip())
+    text = _wrap_words(_clean_answer(content.strip()))
     # Answers go on the board by default; only stay in chat when asked.
     on_board = not bool(re.search(r"\b(chat|in chat|chat only|chat panel)\b", prompt.lower()))
     return {"kind": "answer", "text": text, "onBoard": on_board}
