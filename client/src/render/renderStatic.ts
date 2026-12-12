@@ -228,7 +228,7 @@ export function renderStatic(
     ctx.lineWidth = 1 / zoom
     const singleLinear = sel.length === 1 && isLinear(sel[0])
     if (singleLinear) {
-      // Endpoint handles (larger) + midpoint handles (smaller) for a single line/arrow.
+      // Endpoint handles for a single line/arrow.
       const el = sel[0]
       const pts = (el as { points?: { x: number; y: number }[] }).points ?? []
       if (pts.length >= 2) {
@@ -237,15 +237,6 @@ export function renderStatic(
           const hy = el.y + p.y
           ctx.beginPath()
           ctx.arc(hx, hy, hs / 2, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.stroke()
-        }
-        const ms = hs * 0.7
-        for (let i = 0; i < pts.length - 1; i++) {
-          const mx = el.x + (pts[i].x + pts[i + 1].x) / 2
-          const my = el.y + (pts[i].y + pts[i + 1].y) / 2
-          ctx.beginPath()
-          ctx.arc(mx, my, ms / 2, 0, Math.PI * 2)
           ctx.fill()
           ctx.stroke()
         }

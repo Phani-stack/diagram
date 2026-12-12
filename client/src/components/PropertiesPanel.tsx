@@ -1,11 +1,11 @@
-import { Grid3x3, Copy, Trash2, ArrowUp, ArrowDown, Download } from 'lucide-react'
+import { Grid3x3, Copy, Trash2, ArrowUp, ArrowDown, Download, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { measureTextBox, FONT_FAMILIES } from '../core/elements'
 import { clearDrawableCache } from '../render/roughCache'
 import { exportToPng } from '../lib/export'
-import { generateId } from '../core/types'
+import { cloneElements } from '../core/clone'
 import type { ArrowHeadType, ExcalidrawDataElement } from '../core/types'
 
 const STROKE_COLORS = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00']
@@ -120,7 +120,13 @@ function OptionButton({
   )
 }
 
-export default function PropertiesPanel() {
+export default function PropertiesPanel({
+  open = true,
+  onClose,
+}: {
+  open?: boolean
+  onClose?: () => void
+}) {
   const selectedElementIds = useAppStore((s) => s.selectedElementIds)
   const activeTool = useAppStore((s) => s.activeTool)
   const gridEnabled = useAppStore((s) => s.gridEnabled)
@@ -130,14 +136,29 @@ export default function PropertiesPanel() {
   const setElements = useSceneStore((s) => s.setElements)
   const pushHistory = useSceneStore((s) => s.pushHistory)
 
+  if (!open) return null
+
   const selected: ExcalidrawDataElement[] = elements.filter(
     (el) => selectedElementIds[el.id] && !el.isDeleted
   )
 
   if (selected.length === 0) {
     return (
-      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:max-h-[55vh] max-md:overflow-y-auto max-md:rounded-t-2xl max-md:rounded-b-none max-md:p-4 max-md:z-20">
-        <SectionLabel label="Canvas" />
+      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] max-h-[calc(100vh-5rem)] overflow-y-auto max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:max-h-[55vh] max-md:overflow-y-auto max-md:rounded-t-2xl max-md:rounded-b-none max-md:p-4 max-md:z-20">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+            Canvas
+          </span>
+          {onClose && (
+            <button
+              onClick={onClose}
+              title="Hide properties"
+              className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:bg-gray-100"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
         <button
           onClick={() => setAppState({ gridEnabled: !gridEnabled })}
           className={`w-full h-9 px-3 rounded-lg text-sm flex items-center gap-2 mb-3 ${
@@ -310,14 +331,7 @@ export default function PropertiesPanel() {
   const duplicateSelected = () => {
     if (selected.length === 0) return
     pushHistory()
-    const clones = selected.map((el) => ({
-      ...el,
-      id: generateId(),
-      x: el.x + 10,
-      y: el.y + 10,
-      version: el.version + 1,
-      updated: Date.now(),
-    }))
+    const clones = cloneElements(selected, 10, 10)
     setElements([...useSceneStore.getState().elements, ...clones])
     const selMap: Record<string, true> = {}
     clones.forEach((c) => {
@@ -372,7 +386,20 @@ export default function PropertiesPanel() {
 
   return (
     <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
-      <SectionLabel label="Shape" value={`${selected.length} selected`} />
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+          Shape <span className="text-gray-400 normal-case">· {selected.length} selected</span>
+        </span>
+        {onClose && (
+          <button
+            onClick={onClose}
+            title="Hide properties"
+            className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:bg-gray-100"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
 
       <SectionLabel label="Stroke" value={strokeHex} />
       <div className="flex gap-2 mb-3">

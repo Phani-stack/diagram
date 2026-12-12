@@ -1,0 +1,163 @@
+"""MongoDB data-access helpers used by the routers."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+from .db import get_db, next_id
+from .models import ProviderConfig, User, UserSettings, Workspace
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _user_from_doc(doc: dict[str, Any] | None) -> User | None:
+    if not doc:
+        return None
+    return User(
+        id=int(doc["id"]),
+        email=doc["email"],
+        password_hash=doc.get("password_hash", ""),
+        settings=None,
+    )
+
+
+def get_user_by_email(email: str) -> User | None:
+    return _user_from_doc(get_db()["users"].find_one({"email": email.lower()}))
+
+
+def get_user_by_id(user_id: int) -> User | None:
+    return _user_from_doc(get_db()["users"].find_one({"id": int(user_id)}))
+
+
+def create_user(email: str, password_hash: str) -> User:
+    user_id = next_id("users")
+    doc = {
+        "id": user_id,
+        "email": email.lower(),
+        "password_hash": password_hash,
+        "created_at": _now(),
+    }
+    get_db()["users"].insert_one(doc)
+    return User(id=user_id, email=doc["email"], password_hash=password_hash)
+
+
+def get_settings(user_id: int) -> UserSettings:
+    db = get_db()
+    doc = db["user_settings"].find_one({"user_id": int(user_id)})
+    if doc is None:
+        settings_id = next_id("user_settings")
+        doc = {
+            "id": settings_id,
+            "user_id": int(user_id),
+            "provider": "groq",
+            "model": "",
+            "api_key_encrypted": "",
+        }
+        db["user_settings"].insert_one(doc)
+    return UserSettings(
+        id=int(doc["id"]),
+        user_id=int(doc["user_id"]),
+        provider=doc.get("provider", "groq"),
+        model=doc.get("model", ""),
+        api_key_encrypted=doc.get("api_key_encrypted", ""),
+    )
+
+
+def update_settings(
+    user_id: int,
+    provider: str,
+    model: str,
+    api_key_encrypted: str | None = None,
+) -> UserSettings:
+    get_settings(user_id)  # ensure the document exists
+    patch: dict[str, Any] = {"provider": provider, "model": model}
+    if api_key_encrypted is not None:
+        patch["api_key_encrypted"] = api_key_encrypted
+    get_db()["user_settings"].update_one({"user_id": int(user_id)}, {"$set": patch})
+    return get_settings(user_id)
+
+
+def _config_from_doc(doc: dict[str, Any]) -> ProviderConfig:
+    return ProviderConfig(
+        id=int(doc["id"]),
+        user_id=int(doc["user_id"]),
+        provider=doc["provider"],
+        model=doc.get("model", ""),
+        api_key_encrypted=doc.get("api_key_encrypted", ""),
+        created_at=doc.get("created_at"),
+    )
+
+
+def list_configs(user_id: int) -> list[ProviderConfig]:
+    docs = get_db()["provider_configs"].find({"user_id": int(user_id)}).sort("created_at", 1)
+    return [_config_from_doc(d) for d in docs]
+
+
+def get_config(config_id: int, user_id: int) -> ProviderConfig | None:
+    doc = get_db()["provider_configs"].find_one(
+        {"id": int(config_id), "user_id": int(user_id)}
+    )
+    return _config_from_doc(doc) if doc else None
+
+
+def create_config(
+    user_id: int, provider: str, model: str, api_key_encrypted: str
+) -> ProviderConfig:
+    config_id = next_id("provider_configs")
+    doc = {
+        "id": config_id,
+        "user_id": int(user_id),
+        "provider": provider,
+        "model": model,
+        "api_key_encrypted": api_key_encrypted,
+        "created_at": _now(),
+    }
+    get_db()["provider_configs"].insert_one(doc)
+    return _config_from_doc(doc)
+
+
+def update_config(
+    config_id: int,
+    user_id: int,
+    provider: str,
+    model: str,
+    api_key_encrypted: str | None = None,
+) -> ProviderConfig | None:
+    patch: dict[str, Any] = {"provider": provider, "model": model}
+    if api_key_encrypted is not None:
+        patch["api_key_encrypted"] = api_key_encrypted
+    get_db()["provider_configs"].update_one(
+        {"id": int(config_id), "user_id": int(user_id)}, {"$set": patch}
+    )
+    return get_config(config_id, user_id)
+
+
+def delete_config(config_id: int, user_id: int) -> bool:
+    res = get_db()["provider_configs"].delete_one(
+        {"id": int(config_id), "user_id": int(user_id)}
+    )
+    return res.deleted_count > 0
+
+
+def get_workspace(user_id: int) -> Workspace | None:
+    doc = get_db()["workspaces"].find_one({"user_id": int(user_id)})
+    if not doc:
+        return None
+    return Workspace(id=int(doc["id"]), user_id=int(doc["user_id"]), data=doc.get("data", ""))
+
+
+def save_workspace(user_id: int, data: str) -> Workspace:
+    db = get_db()
+    existing = db["workspaces"].find_one({"user_id": int(user_id)})
+    if existing is None:
+        ws_id = next_id("workspaces")
+        db["workspaces"].insert_one(
+            {"id": ws_id, "user_id": int(user_id), "data": data, "updated_at": _now()}
+        )
+        return Workspace(id=ws_id, user_id=int(user_id), data=data)
+    db["workspaces"].update_one(
+        {"user_id": int(user_id)}, {"$set": {"data": data, "updated_at": _now()}}
+    )
+    return Workspace(id=int(existing["id"]), user_id=int(user_id), data=data)

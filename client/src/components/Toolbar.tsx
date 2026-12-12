@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Hand,
   MousePointer2,
@@ -15,6 +15,7 @@ import {
   Lock,
   Unlock,
   Maximize,
+  GripVertical,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { fitToContent } from '../lib/viewport'
@@ -71,6 +72,47 @@ export default function Toolbar({
   const toolLocked = useAppStore((s) => s.toolLocked)
   const setAppState = useAppStore((s) => s.setAppState)
   const [umlOpen, setUmlOpen] = useState(false)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem('excalidraw-toolbar-pos')
+      if (raw) {
+        const p = JSON.parse(raw)
+        if (typeof p?.x === 'number' && typeof p?.y === 'number') return p
+      }
+    } catch {
+      /* ignore */
+    }
+    return null
+  })
+  const dragRef = useRef<{ dx: number; dy: number } | null>(null)
+  const posRef = useRef(pos)
+  posRef.current = pos
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!dragRef.current) return
+      const x = Math.max(4, Math.min(window.innerWidth - 60, e.clientX - dragRef.current.dx))
+      const y = Math.max(4, Math.min(window.innerHeight - 60, e.clientY - dragRef.current.dy))
+      setPos({ x, y })
+    }
+    const onUp = () => {
+      if (!dragRef.current) return
+      dragRef.current = null
+      if (posRef.current) {
+        try {
+          localStorage.setItem('excalidraw-toolbar-pos', JSON.stringify(posRef.current))
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }, [])
 
   const pickNode = (key: string) => {
     setAppState({ activeTool: key })
@@ -94,11 +136,28 @@ export default function Toolbar({
 
   return (
     <div
-      style={{ left: isMobile ? '50%' : aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }}
-      className={`absolute -translate-x-1/2 z-10 flex items-center gap-1 p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] transition-[left] duration-200 ${
-        isMobile ? 'top-16 flex-wrap justify-center max-w-[calc(100vw-1rem)]' : 'top-4'
-      }`}
+      style={
+        pos
+          ? { left: pos.x, top: pos.y, position: 'fixed' }
+          : { left: isMobile ? '50%' : aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }
+      }
+      className={`absolute z-10 flex items-center gap-1 p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+        pos ? '' : '-translate-x-1/2 transition-[left] duration-200'
+      } ${pos ? '' : isMobile ? 'top-16 flex-wrap justify-center max-w-[calc(100vw-1rem)]' : 'top-4'}`}
     >
+      <button
+        title="Drag toolbar"
+        onPointerDown={(e) => {
+          const el = e.currentTarget.parentElement as HTMLElement
+          const rect = el.getBoundingClientRect()
+          dragRef.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top }
+          setPos({ x: rect.left, y: rect.top })
+          ;(e.target as Element).setPointerCapture?.(e.pointerId)
+        }}
+        className="w-6 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-[#f1f0ff] cursor-grab active:cursor-grabbing touch-none"
+      >
+        <GripVertical size={14} />
+      </button>
       {tools.map(({ key, label, Icon }) => (
         <button
           key={key}

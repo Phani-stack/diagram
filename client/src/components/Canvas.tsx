@@ -6,8 +6,9 @@ import { clampZoom } from '../core/math'
 import { renderStatic } from '../render/renderStatic'
 import { hitTestElement } from '../core/hitTest'
 import { snapToObjectEdge } from '../core/snap'
+import { cloneElements } from '../core/clone'
+import { bindArrowEndpoints, findBinding, shapeEdgePoint, updateBoundArrows } from '../core/binding'
 import { createElement, createText, createClass, classLayout, measureTextBox, fontStack } from '../core/elements'
-import { generateId } from '../core/types'
 import type { ExcalidrawDataElement, Point } from '../core/types'
 
 const DRAW_TOOLS = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'freedraw'])
@@ -100,13 +101,6 @@ export default function Canvas() {
   const endpointState = useRef<{
     id: string
     which: 'start' | 'end'
-    snap: ExcalidrawDataElement
-    started: boolean
-  } | null>(null)
-  const [isBending, setIsBending] = useState(false)
-  const bendState = useRef<{
-    id: string
-    index: number
     snap: ExcalidrawDataElement
     started: boolean
   } | null>(null)
@@ -268,14 +262,7 @@ export default function Canvas() {
           const sel = elements.filter((el) => selectedElementIds[el.id] && !el.isDeleted)
           if (sel.length > 0) {
             pushHistory()
-            const clones = sel.map((el) => ({
-              ...el,
-              id: generateId(),
-              x: el.x + 10,
-              y: el.y + 10,
-              version: el.version + 1,
-              updated: Date.now(),
-            }))
+            const clones = cloneElements(sel, 10, 10)
             setElements([...useSceneStore.getState().elements, ...clones])
             const selMap: Record<string, true> = {}
             clones.forEach((c) => {
@@ -289,14 +276,7 @@ export default function Canvas() {
           const pasteElements = (els: ExcalidrawDataElement[]) => {
             if (!els.length) return
             pushHistory()
-            const clones = els.map((el) => ({
-              ...el,
-              id: generateId(),
-              x: el.x + pasteOffset,
-              y: el.y + pasteOffset,
-              version: el.version + 1,
-              updated: Date.now(),
-            }))
+            const clones = cloneElements(els, pasteOffset, pasteOffset)
             setElements([...useSceneStore.getState().elements, ...clones])
             const selMap: Record<string, true> = {}
             clones.forEach((c) => {
@@ -496,37 +476,6 @@ export default function Canvas() {
                 setIsDraggingEndpoint(true)
                 return
               }
-              // Midpoint handles: dragging one inserts a new vertex (bend).
-              for (let i = 0; i < pts.length - 1; i++) {
-                const mx = el.x + (pts[i].x + pts[i + 1].x) / 2
-                const my = el.y + (pts[i].y + pts[i + 1].y) / 2
-                if (Math.hypot(p.x - mx, p.y - my) <= tol) {
-                  const snap = JSON.parse(JSON.stringify(el)) as ExcalidrawDataElement & {
-                    points: Point[]
-                  }
-                  const newPts = [...snap.points]
-                  newPts.splice(i + 1, 0, { x: mx - el.x, y: my - el.y })
-                  const updated = { ...snap, points: newPts }
-                  pushHistory()
-                  setElements(
-                    useSceneStore
-                      .getState()
-                      .elements.map((e) =>
-                        e.id === el.id
-                          ? ({ ...e, points: newPts, version: e.version + 1, updated: Date.now() } as typeof e)
-                          : e
-                      )
-                  )
-                  bendState.current = {
-                    id: el.id,
-                    index: i + 1,
-                    snap: updated,
-                    started: true,
-                  }
-                  setIsBending(true)
-                  return
-                }
-              }
             }
           }
           const box = unionBox(selEls)
@@ -725,7 +674,17 @@ export default function Canvas() {
       }
       const snap = st.snap as ExcalidrawDataElement & { points?: Point[] }
       const pts = snap.points ?? []
-      const snapped = snapToObjectEdge(p, useSceneStore.getState().elements, st.id, 12 / zoom)
+      const elementsNow = useSceneStore.getState().elements
+      const binding = findBinding(p, elementsNow, st.id, 12 / zoom)
+      let snapped = snapToObjectEdge(p, elementsNow, st.id, 12 / zoom)
+      if (binding) {
+        const shape = elementsNow.find((el) => el.id === binding.elementId)
+        if (shape) {
+          const otherIdx = st.which === 'start' ? pts.length - 1 : 0
+          const other = { x: snap.x + pts[otherIdx].x, y: snap.y + pts[otherIdx].y }
+          snapped = shapeEdgePoint(shape, other)
+        }
+      }
       const newPts = pts.map((pt, i) => {
         if (st.which === 'start' && i === 0) return { x: snapped.x - snap.x, y: snapped.y - snap.y }
         if (st.which === 'end' && i === pts.length - 1)
@@ -735,30 +694,13 @@ export default function Canvas() {
       setElements(
         useSceneStore
           .getState()
-          .elements.map((el) =>
-            el.id === st.id
-              ? ({ ...el, points: newPts, version: el.version + 1, updated: Date.now() } as typeof el)
-              : el
-          )
-      )
-      return
-    }
-    if (isBending && bendState.current) {
-      const st = bendState.current
-      const p = toScene(e.clientX, e.clientY)
-      const snap = st.snap as ExcalidrawDataElement & { points?: Point[] }
-      const pts = snap.points ?? []
-      const newPts = pts.map((pt, i) =>
-        i === st.index ? { x: p.x - snap.x, y: p.y - snap.y } : pt
-      )
-      setElements(
-        useSceneStore
-          .getState()
-          .elements.map((el) =>
-            el.id === st.id
-              ? ({ ...el, points: newPts, version: el.version + 1, updated: Date.now() } as typeof el)
-              : el
-          )
+          .elements.map((el) => {
+            if (el.id !== st.id) return el
+            const patch: Record<string, unknown> = { points: newPts }
+            if (st.which === 'start') patch.startBinding = binding
+            else patch.endBinding = binding
+            return { ...el, ...patch, version: el.version + 1, updated: Date.now() } as typeof el
+          })
       )
       return
     }
@@ -796,42 +738,42 @@ export default function Canvas() {
       const ffx = m.oneDim === 'x' ? 1 : (nx1 - nx0) / m.box.width
       const ffy = m.oneDim === 'y' ? 1 : (ny1 - ny0) / m.box.height
       const fresh = useSceneStore.getState().elements
-      setElements(
-        fresh.map((el) => {
-          const snap = m.els.find((s) => s.id === el.id)?.snap
-          if (!snap) return el
-          const nx = nx0 + (snap.x - m.box.x) * ffx
-          const ny = ny0 + (snap.y - m.box.y) * ffy
-          if (snap.type === 'line' || snap.type === 'arrow' || snap.type === 'freedraw') {
-            const pts = (snap.points || []).map((pt) => ({
-              x: pt.x * ffx,
-              y: pt.y * ffy,
-            }))
-            return { ...el, x: nx, y: ny, points: pts, version: el.version + 1, updated: Date.now() }
-          }
-          if (snap.type === 'text') {
-            return {
-              ...el,
-              x: nx,
-              y: ny,
-              width: Math.max(4, (snap.width || 0) * ffx),
-              height: Math.max(8, (snap.height || 0) * ffy),
-              fontSize: Math.max(6, Math.round((snap.fontSize ?? 20) * ffy)),
-              version: el.version + 1,
-              updated: Date.now(),
-            }
-          }
+      const resizedIds = new Set(m.els.map((s) => s.id))
+      const resized = fresh.map((el) => {
+        const snap = m.els.find((s) => s.id === el.id)?.snap
+        if (!snap) return el
+        const nx = nx0 + (snap.x - m.box.x) * ffx
+        const ny = ny0 + (snap.y - m.box.y) * ffy
+        if (snap.type === 'line' || snap.type === 'arrow' || snap.type === 'freedraw') {
+          const pts = (snap.points || []).map((pt) => ({
+            x: pt.x * ffx,
+            y: pt.y * ffy,
+          }))
+          return { ...el, x: nx, y: ny, points: pts, version: el.version + 1, updated: Date.now() }
+        }
+        if (snap.type === 'text') {
           return {
             ...el,
             x: nx,
             y: ny,
-            width: Math.max(2, (snap.width || 0) * ffx),
-            height: Math.max(2, (snap.height || 0) * ffy),
+            width: Math.max(4, (snap.width || 0) * ffx),
+            height: Math.max(8, (snap.height || 0) * ffy),
+            fontSize: Math.max(6, Math.round((snap.fontSize ?? 20) * ffy)),
             version: el.version + 1,
             updated: Date.now(),
           }
-        })
-      )
+        }
+        return {
+          ...el,
+          x: nx,
+          y: ny,
+          width: Math.max(2, (snap.width || 0) * ffx),
+          height: Math.max(2, (snap.height || 0) * ffy),
+          version: el.version + 1,
+          updated: Date.now(),
+        }
+      })
+      setElements(updateBoundArrows(resized, resizedIds))
       return
     }
     if (isMoving && moveState.current) {
@@ -930,30 +872,29 @@ export default function Canvas() {
       }
       setGuides(newGuides)
 
-      setElements(
-        fresh.map((el) => {
-          if (el.isDeleted) return el
-          const item = m.items.find((it) => it.id === el.id)
-          if (item) {
-            return {
-              ...el,
-              x: item.origX + dx,
-              y: item.origY + dy,
-              version: el.version + 1,
-              updated: Date.now(),
-            }
+      const moved = fresh.map((el) => {
+        if (el.isDeleted) return el
+        const item = m.items.find((it) => it.id === el.id)
+        if (item) {
+          return {
+            ...el,
+            x: item.origX + dx,
+            y: item.origY + dy,
+            version: el.version + 1,
+            updated: Date.now(),
           }
-          const snaps = m.arrowSnaps.filter((s) => s.arrowId === el.id)
-          if (snaps.length > 0 && el.points) {
-            const pts = el.points.map((pt: Point, i: number) => {
-              const s = snaps.find((sn) => sn.idx === i)
-              return s ? { x: s.orig.x + dx, y: s.orig.y + dy } : pt
-            })
-            return { ...el, points: pts, version: el.version + 1, updated: Date.now() }
-          }
-          return el
-        })
-      )
+        }
+        const snaps = m.arrowSnaps.filter((s) => s.arrowId === el.id)
+        if (snaps.length > 0 && el.points) {
+          const pts = el.points.map((pt: Point, i: number) => {
+            const s = snaps.find((sn) => sn.idx === i)
+            return s ? { x: s.orig.x + dx, y: s.orig.y + dy } : pt
+          })
+          return { ...el, points: pts, version: el.version + 1, updated: Date.now() }
+        }
+        return el
+      })
+      setElements(updateBoundArrows(moved, movedIds))
       return
     }
     if (!draft) return
@@ -990,11 +931,6 @@ export default function Canvas() {
     if (isDraggingEndpoint) {
       setIsDraggingEndpoint(false)
       endpointState.current = null
-      return
-    }
-    if (isBending) {
-      setIsBending(false)
-      bendState.current = null
       return
     }
     if (isPanning) {
@@ -1074,6 +1010,9 @@ export default function Canvas() {
     const isEmptyStroke = isStrokeType && (!('points' in el) || (el.points?.length ?? 0) < 2)
     setDraft(null)
     if (isEmptyShape || isEmptyStroke) return
+    if (el.type === 'arrow' || el.type === 'line') {
+      el = bindArrowEndpoints(el, elements, 12 / zoom)
+    }
     pushHistory()
     setElements([...elements, el])
     // New objects start from defaults — do not inherit the last edited style.

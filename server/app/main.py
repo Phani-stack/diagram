@@ -18,7 +18,7 @@ from slowapi.errors import RateLimitExceeded
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import get_settings
-from .db import Base, engine
+from .db import init_db
 from .rate_limit import limiter
 from .routers import ai, auth, settings as settings_router
 
@@ -30,8 +30,8 @@ logger = logging.getLogger("app")
 
 app_settings = get_settings()
 
-# Create tables on startup (fine for SQLite; use Alembic for large deployments).
-Base.metadata.create_all(bind=engine)
+# Ensure MongoDB indexes exist on startup.
+init_db()
 
 app = FastAPI(title="Diagram AI Backend", version="1.0.0")
 

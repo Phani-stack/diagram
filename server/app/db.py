@@ -1,39 +1,57 @@
-"""Database engine, session factory and declarative base."""
+"""MongoDB Cloud connection, auto-increment ids and index setup.
+
+The connection string is hardcoded (with an env override) so data persists in
+MongoDB Atlas across code deploys instead of the ephemeral Vercel filesystem.
+"""
 from __future__ import annotations
 
 import os
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from pymongo import ASCENDING, MongoClient, ReturnDocument
+from pymongo.database import Database
 
-from .config import get_settings
+MONGODB_URI = os.getenv(
+    "MONGODB_URI",
+    "mongodb+srv://twodimensionally_db_user:MM1ireY0ob1qtZvS@diagram.uo32wom.mongodb.net/?retryWrites=true&w=majority",
+)
+MONGODB_DB = os.getenv("MONGODB_DB", "diagram")
 
-settings = get_settings()
-
-# Ensure the SQLite directory exists.
-if settings.database_url.startswith("sqlite:///"):
-    path = settings.database_url.replace("sqlite:///", "", 1)
-    directory = os.path.dirname(path)
-    if directory:
-        try:
-            os.makedirs(directory, exist_ok=True)
-        except OSError:
-            # Read-only filesystems (e.g. Vercel) cannot create directories;
-            # the configured path should already point at a writable location.
-            pass
-
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args, future=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
+_client: MongoClient | None = None
 
 
-class Base(DeclarativeBase):
-    pass
+def get_client() -> MongoClient:
+    global _client
+    if _client is None:
+        _client = MongoClient(
+            MONGODB_URI,
+            serverSelectionTimeoutMS=15000,
+            connectTimeoutMS=15000,
+            tz_aware=True,
+        )
+    return _client
 
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def get_db() -> Database:
+    return get_client()[MONGODB_DB]
+
+
+def next_id(name: str) -> int:
+    """Atomically increments and returns the next integer id for a collection."""
+    doc = get_db()["counters"].find_one_and_update(
+        {"_id": name},
+        {"$inc": {"seq": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    return int(doc["seq"])
+
+
+def init_db() -> None:
+    """Create the indexes the app relies on (idempotent)."""
+    db = get_db()
+    db["users"].create_index([("email", ASCENDING)], unique=True)
+    db["users"].create_index([("id", ASCENDING)], unique=True)
+    db["user_settings"].create_index([("user_id", ASCENDING)], unique=True)
+    db["provider_configs"].create_index([("user_id", ASCENDING)])
+    db["provider_configs"].create_index([("id", ASCENDING)], unique=True)
+    db["workspaces"].create_index([("user_id", ASCENDING)], unique=True)

@@ -1,5 +1,6 @@
 import type { AppState, ExcalidrawDataElement } from '../core/types'
 import { generateId } from '../core/types'
+import { cloneElements } from '../core/clone'
 import {
   classLayout,
   createClass,
@@ -420,16 +421,9 @@ export function executeAiActions(
 
     if (action.type === 'duplicate') {
       const idx = matchIndices(next, action, selectedIds)
-      for (const i of idx) {
-        const el = next[i]
-        const clone = {
-          ...el,
-          id: generateId(),
-          x: el.x + 20,
-          y: el.y + 20,
-          version: el.version + 1,
-          updated: Date.now(),
-        } as ExcalidrawDataElement
+      const targets = idx.map((i) => next[i])
+      const clones = cloneElements(targets, 20, 20)
+      for (const clone of clones) {
         next.push(clone)
         created++
       }

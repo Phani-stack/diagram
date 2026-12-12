@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Loader2, Menu, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, Menu, SlidersHorizontal, Sparkles } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -28,7 +28,17 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [explorerOpen, setExplorerOpen] = useState(false)
+  const [propertiesOpen, setPropertiesOpen] = useState(false)
   const isMobile = useIsMobile()
+  const selectedElementIds = useAppStore((s) => s.selectedElementIds)
+  const prevSelectedCount = useRef(0)
+
+  useEffect(() => {
+    const count = Object.keys(selectedElementIds).length
+    if (count > 0 && prevSelectedCount.current === 0) setPropertiesOpen(true)
+    if (count === 0 && prevSelectedCount.current > 0) setPropertiesOpen(false)
+    prevSelectedCount.current = count
+  }, [selectedElementIds])
   const [aiWidth, setAiWidth] = useState(() => {
     const saved = Number(sessionStorage.getItem('excalidraw-ai-width'))
     return saved >= 300 && saved <= 640 ? saved : 380
@@ -192,13 +202,22 @@ export default function App() {
         <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} isMobile={isMobile} />
         <UndoRedo />
         <ZoomControls />
-        <PropertiesPanel />
+        <PropertiesPanel open={propertiesOpen} onClose={() => setPropertiesOpen(false)} />
         {!isMobile && <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />}
 
         <div
           className="absolute top-4 z-20 flex items-center gap-2 transition-[right] duration-200"
           style={{ right: isMobile ? 16 : aiOpen ? aiWidth + 16 : 16 }}
         >
+          <button
+            title="Toggle properties"
+            onClick={() => setPropertiesOpen((v) => !v)}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+              propertiesOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+            }`}
+          >
+            <SlidersHorizontal size={16} />
+          </button>
           <button
             title="AI diagram assistant"
             onClick={() => setAiOpen((v) => !v)}
