@@ -141,6 +141,11 @@ export default function AiPanel({
         return
       }
 
+      if (spec.kind === 'answer') {
+        setMessages((m) => [...m, { role: 'assistant', content: spec.text }])
+        return
+      }
+
       if (spec.kind === 'action') {
         const app = useAppStore.getState()
         const canvasEl = document.querySelector('canvas')

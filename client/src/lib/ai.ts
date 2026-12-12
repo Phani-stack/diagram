@@ -139,6 +139,7 @@ export type AiResult =
   | { kind: 'sketch'; shapes: SketchShape[]; viewBackgroundColor?: string; plan?: unknown }
   | { kind: 'question'; question: string; options?: string[] }
   | { kind: 'action'; actions: AiAction[]; summary?: string }
+  | { kind: 'answer'; text: string }
 
 export type Mode = 'uml' | 'sketch' | 'edit'
 

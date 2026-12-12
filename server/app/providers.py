@@ -221,7 +221,12 @@ async def _call_google(
 
 
 async def _dispatch(
-    info: dict[str, Any], api_key: str, model: str, messages: list[dict], temperature: float
+    info: dict[str, Any],
+    api_key: str,
+    model: str,
+    messages: list[dict],
+    temperature: float,
+    json_mode: bool = True,
 ) -> str:
     if info["kind"] == "anthropic":
         return await _call_anthropic(info["base_url"], api_key, model, messages, temperature)
@@ -233,7 +238,7 @@ async def _dispatch(
         model,
         messages,
         temperature,
-        info.get("json_mode", True),
+        json_mode and info.get("json_mode", True),
     )
 
 
@@ -243,6 +248,7 @@ async def call_provider(
     model: str,
     messages: list[dict],
     temperature: float = 0.2,
+    json_mode: bool = True,
 ) -> str:
     info = PROVIDERS.get(provider)
     if info is None:
@@ -256,7 +262,7 @@ async def call_provider(
         except ProviderError:
             model = info["models"][0]
     try:
-        return await _dispatch(info, api_key, model, messages, temperature)
+        return await _dispatch(info, api_key, model, messages, temperature, json_mode)
     except ProviderError as exc:
         # Retry once with another available model when the chosen one is retired
         # (404) or does not support chat (400 "multiturn ... not enabled").
@@ -271,7 +277,7 @@ async def call_provider(
                 available = []
             fallback = next((m for m in available if m != model), None)
             if fallback:
-                return await _dispatch(info, api_key, fallback, messages, temperature)
+                return await _dispatch(info, api_key, fallback, messages, temperature, json_mode)
         raise
 
 

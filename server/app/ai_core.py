@@ -79,6 +79,8 @@ RULES:
 - Colors must be hex (#rrggbb). Palette: #1e1e1e, #e03131, #2f9e44, #1971c2, #f08c00, #a5d8ff, #b2f2bb, #ffec99, #ffc9c9, #ffffff.
 - Be precise and literal: follow the user's command exactly, and only change what was asked."""
 
+CHAT_PROMPT = """You are a helpful assistant embedded in a diagram editor. Answer the user's question clearly and concisely in plain text. Do not return JSON or code fences. If the user asks you to draw or edit a diagram, briefly say you can do that and ask them to describe what they want."""
+
 PROMPTS = {"uml": UML_PROMPT, "sketch": SKETCH_PROMPT, "edit": EDIT_PROMPT}
 
 EXAMPLES: dict[str, list[dict[str, str]]] = {
@@ -188,10 +190,25 @@ def detect_mode(prompt: str, has_canvas: bool) -> str:
             p,
         )
     )
+    is_question = bool(
+        re.search(
+            r"\b(what|who|when|where|why|how|define|definition|explain|describe|tell me|summari[sz]e|meaning of|difference between)\b",
+            p,
+        )
+    ) or p.strip().endswith("?")
+    is_canvas_question = bool(
+        re.search(
+            r"\b(this page|canvas|selected|selection|element|elements|shape|shapes|diagram|drawing)\b",
+            p,
+        )
+    )
     if is_diagram or is_plural_classes:
         return "uml"
     if is_draw:
         return "sketch"
+    # General knowledge questions get a plain-text answer instead of JSON.
+    if is_question and not is_canvas_question and not is_diagram and not is_draw:
+        return "chat"
     if has_canvas:
         return "edit"
     if is_uml:
@@ -553,6 +570,17 @@ async def generate(
 ) -> dict[str, Any]:
     has_canvas = bool(canvas_summary.strip()) and "page is empty" not in canvas_summary.lower()
     mode = detect_mode(prompt, has_canvas)
+
+    if mode == "chat":
+        messages: list[dict] = [{"role": "system", "content": CHAT_PROMPT}]
+        recent = [m for m in history if m.get("content", "").strip()][-8:]
+        messages.extend({"role": m["role"], "content": m["content"]} for m in recent)
+        messages.append({"role": "user", "content": prompt})
+        content = await call_provider(
+            provider, api_key, model, messages, 0.7, json_mode=False
+        )
+        return {"kind": "answer", "text": content.strip()}
+
     temperature = 0.6 if mode == "sketch" else 0.2
     messages = _build_messages(mode, prompt, history, canvas_summary)
 
