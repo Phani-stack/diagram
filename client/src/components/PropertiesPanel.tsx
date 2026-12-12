@@ -12,7 +12,8 @@ const STROKE_COLORS = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00']
 const BG_COLORS = ['transparent', '#ffffff', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99']
 const CANVAS_COLORS = ['#ffffff', '#f5f5f4', '#eef2ff', '#ecfdf5', '#fff7ed', '#fef2f2']
 const HEADS: { key: 'none' | ArrowHeadType; label: string; title: string }[] = [
-  { key: 'none', label: '→', title: 'Association' },
+  { key: 'none', label: '—', title: 'None' },
+  { key: 'arrow', label: '→', title: 'Arrow' },
   { key: 'solid-triangle', label: '▲', title: 'Inheritance (generalization)' },
   { key: 'hollow-triangle', label: '△', title: 'Realization (implements)' },
   { key: 'solid-diamond', label: '◆', title: 'Composition' },

@@ -77,6 +77,7 @@ export interface TextElement extends ElementBase {
 }
 
 export type ArrowHeadType =
+  | 'arrow'
   | 'solid-triangle'
   | 'hollow-triangle'
   | 'solid-diamond'

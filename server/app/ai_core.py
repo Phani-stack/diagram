@@ -55,14 +55,14 @@ ACTIONS (chain as many as needed; they apply in order):
    {"type":"create","element":{"type":"diamond","x":100,"y":100,"width":160,"height":100}}
    {"type":"create","element":{"type":"text","x":100,"y":100,"text":"Hello","fontSize":20,"strokeColor":"#1e1e1e"}}
    {"type":"create","element":{"type":"line","x":100,"y":100,"points":[{"x":0,"y":0},{"x":200,"y":100}],"strokeColor":"#1e1e1e"}}
-   {"type":"create","element":{"type":"arrow","x":100,"y":100,"points":[{"x":0,"y":0},{"x":200,"y":0}],"arrowHead":"solid-triangle","routing":"elbow"}}
+   {"type":"create","element":{"type":"arrow","x":100,"y":100,"points":[{"x":0,"y":0},{"x":200,"y":0}],"arrowHead":"arrow","routing":"elbow"}}
    {"type":"create","element":{"type":"class","x":100,"y":100,"title":"User","attributes":["+ id: string"],"methods":["+ save(): void"],"stereotype":"interface"}}
    Use "elements":[...] to create several at once.
 2. DELETE — {"type":"delete","id":"..."} / {"type":"delete","name":"..."} / {"type":"delete","elementType":"ellipse"} / {"type":"delete","scope":"all"}.
 3. MOVE — {"type":"move","id":"...","dx":40,"dy":0} (relative) or {"type":"move","id":"...","x":300,"y":200} (absolute).
 4. RESIZE — {"type":"resize","id":"...","width":300,"height":200} (absolute) or "dw"/"dh" (relative).
 5. ROTATE — {"type":"rotate","id":"...","angle":45} (degrees).
-6. STYLE — {"type":"style","id":"...","strokeColor":"#e03131","backgroundColor":"#ffec99","fillStyle":"solid|hachure|cross-hatch","strokeWidth":1|2|4,"strokeStyle":"solid|dashed|dotted","roughness":0|1|2,"opacity":0-100,"fontSize":16|20|28|36,"textAlign":"left|center|right","arrowHead":"none|solid-triangle|hollow-triangle|solid-diamond|hollow-diamond","routing":"straight|elbow|curved"}.
+6. STYLE — {"type":"style","id":"...","strokeColor":"#e03131","backgroundColor":"#ffec99","fillStyle":"solid|hachure|cross-hatch","strokeWidth":1|2|4,"strokeStyle":"solid|dashed|dotted","roughness":0|1|2,"opacity":0-100,"fontSize":16|20|28|36,"textAlign":"left|center|right","arrowHead":"none|arrow|solid-triangle|hollow-triangle|solid-diamond|hollow-diamond","routing":"straight|elbow|curved"}.
 7. TEXT — {"type":"text","id":"...","text":"new content"} replaces a text element's content.
 8. CLASS — {"type":"update","name":"User","title":"Person"} rename; {"type":"update","name":"User","attributes":[...],"methods":[...]} replace compartments; {"type":"add","name":"User","attributes":["+ age: number"]} append lines; {"type":"remove","name":"User","attributes":["+ age: number"]} remove lines.
 9. DUPLICATE — {"type":"duplicate","id":"..."}.
