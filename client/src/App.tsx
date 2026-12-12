@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Menu, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -9,6 +9,7 @@ import ExplorerPanel from './components/ExplorerPanel'
 import AiPanel from './components/AiPanel'
 import LoginScreen from './components/LoginScreen'
 import AiSettingsModal from './components/AiSettingsModal'
+import ComponentPalette from './components/ComponentPalette'
 import Minimap from './components/Minimap'
 import { measureTextBox } from './core/elements'
 import { useAppStore } from './store/useAppStore'
@@ -28,6 +29,7 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [explorerOpen, setExplorerOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const isMobile = useIsMobile()
   const selectedElementIds = useAppStore((s) => s.selectedElementIds)
@@ -39,6 +41,17 @@ export default function App() {
     if (count === 0 && prevSelectedCount.current > 0) setPropertiesOpen(false)
     prevSelectedCount.current = count
   }, [selectedElementIds])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [aiWidth, setAiWidth] = useState(() => {
     const saved = Number(sessionStorage.getItem('excalidraw-ai-width'))
     return saved >= 300 && saved <= 640 ? saved : 380
@@ -210,6 +223,13 @@ export default function App() {
           style={{ right: isMobile ? 16 : aiOpen ? aiWidth + 16 : 16 }}
         >
           <button
+            title="Search components (Ctrl+K)"
+            onClick={() => setPaletteOpen(true)}
+            className="w-9 h-9 flex items-center justify-center rounded-xl bg-white text-[#1b1b1f] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff]"
+          >
+            <Boxes size={16} />
+          </button>
+          <button
             title="Toggle properties"
             onClick={() => setPropertiesOpen((v) => !v)}
             className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
@@ -239,6 +259,7 @@ export default function App() {
         />
 
         {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}
+        <ComponentPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       </div>
     </div>
   )
