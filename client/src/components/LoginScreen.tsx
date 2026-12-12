@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useAuthStore } from '../store/useAuthStore'
+import SketchBackground from './SketchBackground'
 
 export default function LoginScreen() {
   const login = useAuthStore((s) => s.login)
@@ -39,25 +40,33 @@ export default function LoginScreen() {
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#eef2ff] via-[#f8f7ff] to-[#ecfdf5] flex items-center justify-center">
-      <div className="pointer-events-none absolute inset-0 opacity-60">
-        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#a5d8ff]/40 blur-2xl" />
-        <div className="absolute -bottom-32 -right-16 w-96 h-96 rounded-full bg-[#b2f2bb]/40 blur-2xl" />
-      </div>
+      <SketchBackground />
 
-      <div className="relative w-[380px] max-w-[92vw] p-8 bg-white rounded-2xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_20px_60px_rgba(60,50,150,0.18)]">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-[#6965db] text-white flex items-center justify-center">
-            <Sparkles size={20} />
+      <div className="relative w-[400px] max-w-[92vw] p-8 bg-white/95 backdrop-blur rounded-3xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_24px_70px_rgba(60,50,150,0.22)] fade-up">
+        <div className="flex items-center gap-3 mb-7">
+          <svg
+            width="42"
+            height="42"
+            viewBox="0 0 42 42"
+            fill="none"
+            stroke="#6965db"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="4" y="6" width="15" height="11" rx="2.5" />
+            <rect x="23" y="25" width="15" height="11" rx="2.5" />
+            <path d="M 19 11.5 C 26 11.5, 23 30.5, 23 30.5" />
+            <circle cx="19" cy="11.5" r="1.6" fill="#6965db" />
+            <circle cx="23" cy="30.5" r="1.6" fill="#6965db" />
+          </svg>
+          <div>
+            <div className="text-xl font-semibold text-[#1b1b1f] leading-tight">Diagram</div>
+            <div className="text-xs text-gray-500">Sketch · connect · create</div>
           </div>
-          <span className="text-xl font-semibold text-[#1b1b1f]">Diagram</span>
         </div>
 
         <form onSubmit={submit} className="space-y-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#1b1b1f]">Welcome</h2>
-            <p className="text-sm text-gray-500 mt-0.5">Sign in or create an account.</p>
-          </div>
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input
@@ -67,7 +76,7 @@ export default function LoginScreen() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-[#6965db] focus:ring-2 focus:ring-[#6965db]/20"
+              className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm outline-none transition focus:border-[#6965db] focus:ring-2 focus:ring-[#6965db]/20"
             />
           </div>
 
@@ -80,7 +89,7 @@ export default function LoginScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-[#6965db] focus:ring-2 focus:ring-[#6965db]/20"
+              className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm outline-none transition focus:border-[#6965db] focus:ring-2 focus:ring-[#6965db]/20"
             />
           </div>
 
@@ -94,7 +103,7 @@ export default function LoginScreen() {
             type="submit"
             value="login"
             disabled={busy}
-            className="w-full h-11 rounded-xl bg-[#6965db] text-white text-sm font-semibold hover:bg-[#5a56c7] disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full h-11 rounded-xl bg-[#6965db] text-white text-sm font-semibold hover:bg-[#5a56c7] disabled:opacity-50 flex items-center justify-center gap-2 transition"
           >
             {busy && <Loader2 size={16} className="animate-spin" />}
             Sign in
@@ -103,11 +112,17 @@ export default function LoginScreen() {
             type="submit"
             value="register"
             disabled={busy}
-            className="w-full h-10 rounded-xl border border-gray-300 text-sm font-medium text-[#1b1b1f] hover:bg-[#f7f7fa]"
+            className="w-full h-10 rounded-xl border border-gray-300 text-sm font-medium text-[#1b1b1f] hover:bg-[#f7f7fa] transition"
           >
             Create an account
           </button>
         </form>
+
+        <div className="mt-6 flex items-center gap-2 text-[11px] text-gray-400">
+          <span className="h-px flex-1 bg-gray-200" />
+          <span>Your diagrams, your account</span>
+          <span className="h-px flex-1 bg-gray-200" />
+        </div>
       </div>
     </div>
   )

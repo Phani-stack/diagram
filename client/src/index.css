@@ -26,3 +26,43 @@ canvas { display: block; }
   height: 0;
   display: none;
 }
+
+/* ---- Sketch login animations ---- */
+@keyframes sketch-draw {
+  from {
+    stroke-dashoffset: var(--len, 400);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sketch-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sketch-draw {
+  stroke-dasharray: var(--len, 400);
+  stroke-dashoffset: var(--len, 400);
+  animation: sketch-draw 2.4s ease forwards;
+}
+.sketch-float {
+  animation: sketch-float 7s ease-in-out infinite;
+}
+.fade-up {
+  animation: fade-up 0.5s ease both;
+}

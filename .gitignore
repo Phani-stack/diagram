@@ -18,6 +18,7 @@ venv/
 
 # Local database
 server/data/
+data/
 
 # Editor / OS
 .vscode/

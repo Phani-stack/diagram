@@ -49,6 +49,19 @@ class ProviderError(Exception):
         super().__init__(message)
 
 
+def _error_from_response(res: httpx.Response) -> ProviderError:
+    """Extracts a clean, human-readable message from a provider error response."""
+    try:
+        data = res.json()
+        err = data.get("error")
+        msg = err.get("message") if isinstance(err, dict) else data.get("message")
+        if not msg:
+            msg = res.text[:300]
+    except Exception:
+        msg = res.text[:300]
+    return ProviderError(res.status_code, str(msg))
+
+
 async def _call_openai_compatible(
     base_url: str, api_key: str, model: str, messages: list[dict], temperature: float
 ) -> str:
@@ -67,7 +80,7 @@ async def _call_openai_compatible(
             },
         )
     if res.status_code >= 400:
-        raise ProviderError(res.status_code, res.text[:500])
+        raise _error_from_response(res)
     data = res.json()
     try:
         return data["choices"][0]["message"]["content"] or ""
@@ -97,7 +110,7 @@ async def _call_anthropic(
             },
         )
     if res.status_code >= 400:
-        raise ProviderError(res.status_code, res.text[:500])
+        raise _error_from_response(res)
     data = res.json()
     blocks = data.get("content", [])
     return "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
@@ -130,7 +143,7 @@ async def _call_google(
             json=body,
         )
     if res.status_code >= 400:
-        raise ProviderError(res.status_code, res.text[:500])
+        raise _error_from_response(res)
     data = res.json()
     try:
         parts = data["candidates"][0]["content"]["parts"]
@@ -200,7 +213,7 @@ async def list_models(provider: str, api_key: str) -> list[str]:
         if kind == "google":
             res = await client.get(f"{base}/models", params={"key": api_key})
             if res.status_code >= 400:
-                raise ProviderError(res.status_code, res.text[:300])
+                raise _error_from_response(res)
             data = res.json()
             out: list[str] = []
             blocked = ("tts", "embedding", "aqa", "image", "vision", "learnlm", "gemma")
@@ -220,11 +233,11 @@ async def list_models(provider: str, api_key: str) -> list[str]:
                 headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
             )
             if res.status_code >= 400:
-                raise ProviderError(res.status_code, res.text[:300])
+                raise _error_from_response(res)
             data = res.json()
             return [m["id"] for m in data.get("data", [])]
         res = await client.get(f"{base}/models", headers={"Authorization": f"Bearer {api_key}"})
         if res.status_code >= 400:
-            raise ProviderError(res.status_code, res.text[:300])
+            raise _error_from_response(res)
         data = res.json()
         return [m["id"] for m in data.get("data", [])]
