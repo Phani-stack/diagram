@@ -1,8 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "cd client && npm install && npm run build",
+  "buildCommand": "cd client && npm install && npm run build && cd .. && rm -rf api/server && cp -r server api/server",
   "outputDirectory": "client/dist",
+  "functions": {
+    "api/*.py": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
   "rewrites": [
     { "source": "/auth/(.*)", "destination": "/api/index" },
     { "source": "/providers", "destination": "/api/index" },
