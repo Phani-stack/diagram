@@ -79,7 +79,7 @@ RULES:
 - Colors must be hex (#rrggbb). Palette: #1e1e1e, #e03131, #2f9e44, #1971c2, #f08c00, #a5d8ff, #b2f2bb, #ffec99, #ffc9c9, #ffffff.
 - Be precise and literal: follow the user's command exactly, and only change what was asked."""
 
-CHAT_PROMPT = """You are a helpful assistant embedded in a diagram editor. Answer the user's question clearly and concisely in plain text. Do not return JSON or code fences. If the user asks you to draw or edit a diagram, briefly say you can do that and ask them to describe what they want."""
+CHAT_PROMPT = """You are a helpful assistant embedded in a diagram editor. Answer the user's question clearly and concisely in plain text (a few short sentences). Do not return JSON or code fences. If the user asks you to draw or edit a diagram, briefly say you can do that and ask them to describe what they want."""
 
 PROMPTS = {"uml": UML_PROMPT, "sketch": SKETCH_PROMPT, "edit": EDIT_PROMPT}
 
@@ -560,6 +560,15 @@ def _build_messages(mode: str, prompt: str, history: list[dict], canvas_summary:
     return messages
 
 
+def _wrap_words(text: str, per_line: int = 15) -> str:
+    """Wrap text into lines of at most ``per_line`` words to avoid overflow."""
+    words = text.split()
+    if not words:
+        return text
+    lines = [" ".join(words[i : i + per_line]) for i in range(0, len(words), per_line)]
+    return "\n".join(lines)
+
+
 async def _chat_answer(
     prompt: str,
     history: list[dict],
@@ -572,7 +581,10 @@ async def _chat_answer(
     messages.extend({"role": m["role"], "content": m["content"]} for m in recent)
     messages.append({"role": "user", "content": prompt})
     content = await call_provider(provider, api_key, model, messages, 0.7, json_mode=False)
-    return {"kind": "answer", "text": content.strip()}
+    text = _wrap_words(content.strip())
+    # Answers go on the board by default; only stay in chat when asked.
+    on_board = not bool(re.search(r"\b(chat|in chat|chat only|chat panel)\b", prompt.lower()))
+    return {"kind": "answer", "text": text, "onBoard": on_board}
 
 
 async def generate(

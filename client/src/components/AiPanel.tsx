@@ -6,6 +6,7 @@ import { executeAiActions } from '../lib/actions'
 import { api } from '../lib/api'
 import { useSceneStore } from '../store/useSceneStore'
 import { useAppStore } from '../store/useAppStore'
+import { createText, measureTextBox } from '../core/elements'
 import type { ExcalidrawDataElement } from '../core/types'
 
 interface ChatMessage {
@@ -142,7 +143,34 @@ export default function AiPanel({
       }
 
       if (spec.kind === 'answer') {
-        setMessages((m) => [...m, { role: 'assistant', content: spec.text }])
+        if (spec.onBoard) {
+          const app = useAppStore.getState()
+          const canvasEl = document.querySelector('canvas')
+          const rect = canvasEl?.getBoundingClientRect()
+          const viewW = rect?.width ?? window.innerWidth
+          const viewH = rect?.height ?? window.innerHeight
+          const centerX = (viewW / 2 - app.scrollX) / app.zoom
+          const centerY = (viewH / 2 - app.scrollY) / app.zoom
+          const box = measureTextBox(spec.text, 20)
+          const el = {
+            ...createText(centerX - box.width / 2, centerY - box.height / 2, spec.text, {
+              strokeColor: '#1e1e1e',
+              fontSize: 20,
+            }),
+            width: box.width,
+            height: box.height,
+          }
+          const { pushHistory, setElements } = useSceneStore.getState()
+          pushHistory()
+          setElements([...useSceneStore.getState().elements, el])
+          useAppStore.getState().setAppState({ selectedElementIds: { [el.id]: true } })
+          setMessages((m) => [
+            ...m,
+            { role: 'assistant', content: 'Added the answer to the board. Ctrl+Z to undo.' },
+          ])
+        } else {
+          setMessages((m) => [...m, { role: 'assistant', content: spec.text }])
+        }
         return
       }
 
