@@ -9,8 +9,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# Make the backend package importable (server/).
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Locate the backend package (server/) regardless of the bundle layout.
+_here = Path(__file__).resolve()
+for _base in (_here.parent.parent, _here.parent, Path.cwd()):
+    _candidate = _base / "server"
+    if _candidate.is_dir():
+        sys.path.insert(0, str(_candidate))
+        break
 
 from fastapi import FastAPI  # noqa: E402
 from app.main import app as backend  # noqa: E402
