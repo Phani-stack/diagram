@@ -206,8 +206,8 @@ export function renderStatic(
   for (const el of sel) {
     if (isLinear(el)) {
       // Highlight the stroke itself instead of drawing a bounding-box square.
-      const pts = (el as { points?: { x: number; y: number }[] }).points ?? []
-      if (pts.length >= 2) {
+      const path = getLinePath(el)
+      if (path.length >= 2) {
         ctx.save()
         ctx.strokeStyle = SELECTION_COLOR
         ctx.globalAlpha = 0.3
@@ -215,8 +215,8 @@ export function renderStatic(
         ctx.lineCap = 'round'
         ctx.lineJoin = 'round'
         ctx.beginPath()
-        ctx.moveTo(el.x + pts[0].x, el.y + pts[0].y)
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(el.x + pts[i].x, el.y + pts[i].y)
+        ctx.moveTo(el.x + path[0].x, el.y + path[0].y)
+        for (let i = 1; i < path.length; i++) ctx.lineTo(el.x + path[i].x, el.y + path[i].y)
         ctx.stroke()
         ctx.restore()
       }
@@ -236,13 +236,23 @@ export function renderStatic(
     if (singleLinear) {
       // Endpoint handles for a single line/arrow.
       const el = sel[0]
-      const pts = (el as { points?: { x: number; y: number }[] }).points ?? []
-      if (pts.length >= 2) {
-        for (const p of [pts[0], pts[pts.length - 1]]) {
+      const path = getLinePath(el)
+      if (path.length >= 2) {
+        for (const p of [path[0], path[path.length - 1]]) {
           const hx = el.x + p.x
           const hy = el.y + p.y
           ctx.beginPath()
           ctx.arc(hx, hy, hs / 2, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+        // Bend handle for elbow arrows.
+        const routing = (el as { routing?: string }).routing
+        if (routing === 'elbow' && path.length === 4) {
+          const bx = el.x + path[1].x
+          const by = el.y + (path[1].y + path[2].y) / 2
+          ctx.beginPath()
+          ctx.arc(bx, by, hs / 2, 0, Math.PI * 2)
           ctx.fill()
           ctx.stroke()
         }

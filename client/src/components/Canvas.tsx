@@ -6,6 +6,7 @@ import { clampZoom } from '../core/math'
 import { renderStatic } from '../render/renderStatic'
 import { hitTestElement } from '../core/hitTest'
 import { snapToObjectEdge } from '../core/snap'
+import { getLinePath } from '../core/linePath'
 import { cloneElements } from '../core/clone'
 import { bindArrowEndpoints, bindingPoint, findBinding, updateBoundArrows } from '../core/binding'
 import { createElement, createText, createClass, classLayout, measureTextBox, fontStack } from '../core/elements'
@@ -101,6 +102,12 @@ export default function Canvas() {
   const endpointState = useRef<{
     id: string
     which: 'start' | 'end'
+    snap: ExcalidrawDataElement
+    started: boolean
+  } | null>(null)
+  const [isBending, setIsBending] = useState(false)
+  const bendState = useRef<{
+    id: string
     snap: ExcalidrawDataElement
     started: boolean
   } | null>(null)
@@ -476,6 +483,24 @@ export default function Canvas() {
                 setIsDraggingEndpoint(true)
                 return
               }
+              // Bend handle for elbow arrows.
+              const routing = (el as { routing?: string }).routing
+              if (routing === 'elbow') {
+                const path = getLinePath(el)
+                if (path.length === 4) {
+                  const bx = el.x + path[1].x
+                  const by = el.y + (path[1].y + path[2].y) / 2
+                  if (Math.hypot(p.x - bx, p.y - by) <= 14 / zoom) {
+                    bendState.current = {
+                      id: el.id,
+                      snap: JSON.parse(JSON.stringify(el)),
+                      started: false,
+                    }
+                    setIsBending(true)
+                    return
+                  }
+                }
+              }
             }
           }
           const box = unionBox(selEls)
@@ -701,6 +726,29 @@ export default function Canvas() {
       )
       return
     }
+    if (isBending && bendState.current) {
+      const st = bendState.current
+      const p = toScene(e.clientX, e.clientY)
+      if (!st.started) {
+        st.started = true
+        pushHistory()
+      }
+      const snap = st.snap as ExcalidrawDataElement & { points?: Point[] }
+      const pts = snap.points ?? []
+      if (pts.length >= 2) {
+        const bendX = p.x - snap.x
+        setElements(
+          useSceneStore
+            .getState()
+            .elements.map((el) =>
+              el.id === st.id
+                ? ({ ...el, bend: bendX, version: el.version + 1, updated: Date.now() } as typeof el)
+                : el
+            )
+        )
+      }
+      return
+    }
     if (marquee) {
       const p = toScene(e.clientX, e.clientY)
       setMarquee({ ...marquee, x1: p.x, y1: p.y })
@@ -746,7 +794,16 @@ export default function Canvas() {
             x: pt.x * ffx,
             y: pt.y * ffy,
           }))
-          return { ...el, x: nx, y: ny, points: pts, version: el.version + 1, updated: Date.now() }
+          const bend = (snap as { bend?: number }).bend
+          return {
+            ...el,
+            x: nx,
+            y: ny,
+            points: pts,
+            ...(bend !== undefined ? { bend: bend * ffx } : {}),
+            version: el.version + 1,
+            updated: Date.now(),
+          }
         }
         if (snap.type === 'text') {
           return {
@@ -928,6 +985,11 @@ export default function Canvas() {
     if (isDraggingEndpoint) {
       setIsDraggingEndpoint(false)
       endpointState.current = null
+      return
+    }
+    if (isBending) {
+      setIsBending(false)
+      bendState.current = null
       return
     }
     if (isPanning) {

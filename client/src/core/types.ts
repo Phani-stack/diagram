@@ -93,6 +93,7 @@ export interface ArrowElement extends ElementBase {
   endArrowhead: string | null
   arrowHead?: ArrowHeadType
   routing?: ArrowRouting
+  bend?: number
 }
 
 export interface LineElement extends ElementBase {
@@ -103,6 +104,7 @@ export interface LineElement extends ElementBase {
   startArrowhead: string | null
   endArrowhead: string | null
   routing?: ArrowRouting
+  bend?: number
 }
 
 export interface FreedrawElement extends ElementBase {
