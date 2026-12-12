@@ -7,6 +7,7 @@ so it works regardless of how Vercel forwards the path.
 from __future__ import annotations
 
 import sys
+import traceback
 from pathlib import Path
 
 # Locate the backend package (server/) regardless of the bundle layout.
@@ -18,7 +19,14 @@ for _base in (_here.parent.parent, _here.parent, Path.cwd()):
         break
 
 from fastapi import FastAPI  # noqa: E402
-from app.main import app as backend  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+
+_import_error: str | None = None
+try:
+    from app.main import app as backend  # noqa: E402
+except Exception as exc:  # pragma: no cover
+    backend = None  # type: ignore[assignment]
+    _import_error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}"
 
 
 class StripApiPrefix:
@@ -41,4 +49,14 @@ class StripApiPrefix:
 
 app = FastAPI()
 app.add_middleware(StripApiPrefix)
-app.mount("/", backend)
+
+if backend is not None:
+    app.mount("/", backend)
+else:
+
+    @app.get("/{full_path:path}")
+    def _diagnostic(full_path: str) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Backend import failed", "error": _import_error},
+        )
