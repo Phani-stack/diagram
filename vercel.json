@@ -1,19 +1,28 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd client && npm install && npm run build",
-  "outputDirectory": "client/dist",
-  "functions": {
-    "server/api/index.py": { "maxDuration": 60, "memory": 1024 }
+  "services": {
+    "client": {
+      "root": "client",
+      "framework": "vite"
+    },
+    "server": {
+      "root": "server",
+      "framework": "fastapi"
+    }
   },
   "rewrites": [
-    { "source": "/auth/(.*)", "destination": "/server/api/index.py" },
-    { "source": "/providers", "destination": "/server/api/index.py" },
-    { "source": "/providers/(.*)", "destination": "/server/api/index.py" },
-    { "source": "/settings", "destination": "/server/api/index.py" },
-    { "source": "/configs", "destination": "/server/api/index.py" },
-    { "source": "/configs/(.*)", "destination": "/server/api/index.py" },
-    { "source": "/workspace", "destination": "/server/api/index.py" },
-    { "source": "/ai/(.*)", "destination": "/server/api/index.py" },
-    { "source": "/health", "destination": "/server/api/index.py" }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "server"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "client"
+      }
+    }
   ]
 }
