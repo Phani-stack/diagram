@@ -192,7 +192,7 @@ def detect_mode(prompt: str, has_canvas: bool) -> str:
     )
     is_question = bool(
         re.search(
-            r"\b(what|who|when|where|why|how|define|definition|explain|describe|tell me|summari[sz]e|meaning of|difference between)\b",
+            r"\b(what|who|when|where|why|how|define|defin\w*|explain|describe|tell me|summari[sz]e|meaning of|difference between)\b",
             p,
         )
     ) or p.strip().endswith("?")
@@ -560,6 +560,21 @@ def _build_messages(mode: str, prompt: str, history: list[dict], canvas_summary:
     return messages
 
 
+async def _chat_answer(
+    prompt: str,
+    history: list[dict],
+    provider: str,
+    api_key: str,
+    model: str,
+) -> dict[str, Any]:
+    messages: list[dict] = [{"role": "system", "content": CHAT_PROMPT}]
+    recent = [m for m in history if m.get("content", "").strip()][-8:]
+    messages.extend({"role": m["role"], "content": m["content"]} for m in recent)
+    messages.append({"role": "user", "content": prompt})
+    content = await call_provider(provider, api_key, model, messages, 0.7, json_mode=False)
+    return {"kind": "answer", "text": content.strip()}
+
+
 async def generate(
     prompt: str,
     history: list[dict],
@@ -572,23 +587,22 @@ async def generate(
     mode = detect_mode(prompt, has_canvas)
 
     if mode == "chat":
-        messages: list[dict] = [{"role": "system", "content": CHAT_PROMPT}]
-        recent = [m for m in history if m.get("content", "").strip()][-8:]
-        messages.extend({"role": m["role"], "content": m["content"]} for m in recent)
-        messages.append({"role": "user", "content": prompt})
-        content = await call_provider(
-            provider, api_key, model, messages, 0.7, json_mode=False
-        )
-        return {"kind": "answer", "text": content.strip()}
+        return await _chat_answer(prompt, history, provider, api_key, model)
 
     temperature = 0.6 if mode == "sketch" else 0.2
     messages = _build_messages(mode, prompt, history, canvas_summary)
 
-    content = await call_provider(provider, api_key, model, messages, temperature)
     try:
+        content = await call_provider(provider, api_key, model, messages, temperature)
         spec = normalize_spec(json.loads(content))
-    except json.JSONDecodeError as exc:
-        raise ProviderError(502, "The model returned invalid JSON") from exc
+    except json.JSONDecodeError:
+        # The model answered in prose instead of diagram JSON — return it as text.
+        return await _chat_answer(prompt, history, provider, api_key, model)
+    except ProviderError as exc:
+        msg = exc.message.lower()
+        if "json" in msg or "failed_generation" in msg:
+            return await _chat_answer(prompt, history, provider, api_key, model)
+        raise
 
     if mode == "edit":
         if spec.get("kind") not in ("action", "question"):
