@@ -30,17 +30,22 @@ export default function AiSettingsModal({ onClose }: { onClose: () => void }) {
     let cancelled = false
     ;(async () => {
       try {
-        const [provs, list] = await Promise.all([api.providers(), api.listConfigs()])
+        const provs = await api.providers()
+        if (!cancelled) setProviders(provs)
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load providers')
+      }
+      try {
+        const list = await api.listConfigs()
         if (cancelled) return
-        setProviders(provs)
         setConfigs(list)
         const active = list.find((c) => c.active)
         if (active) {
           setProvider(active.provider)
           setModel(active.model || 'auto')
         }
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load settings')
+      } catch {
+        /* saved configs are optional; the form still works without them */
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -231,18 +236,24 @@ export default function AiSettingsModal({ onClose }: { onClose: () => void }) {
 
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Model</label>
-                  <select
+                  <input
+                    list="ai-model-options"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
+                    placeholder="auto — or type any model name"
                     className="w-full h-9 px-3 rounded-lg border border-gray-200 text-sm bg-white outline-none focus:border-[#6965db]"
-                  >
+                  />
+                  <datalist id="ai-model-options">
                     <option value="auto">Auto (recommended)</option>
                     {models.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.label}
                       </option>
                     ))}
-                  </select>
+                  </datalist>
+                  <p className="text-[11px] text-gray-400 mt-1">
+                    Type any model name, or pick a suggestion. Leave as “auto” to let the server choose.
+                  </p>
                 </div>
 
                 <div>

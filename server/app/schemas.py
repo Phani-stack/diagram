@@ -5,7 +5,20 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-ProviderId = Literal["groq", "openai", "anthropic", "google"]
+ProviderId = Literal[
+    "groq",
+    "openai",
+    "anthropic",
+    "google",
+    "mistral",
+    "deepseek",
+    "together",
+    "fireworks",
+    "openrouter",
+    "xai",
+    "perplexity",
+    "ollama",
+]
 
 
 class UserCreate(BaseModel):

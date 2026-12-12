@@ -39,6 +39,67 @@ PROVIDERS: dict[str, dict[str, Any]] = {
             "gemini-2.5-flash",
         ],
     },
+    "mistral": {
+        "label": "Mistral AI",
+        "kind": "openai",
+        "base_url": "https://api.mistral.ai/v1",
+        "models": ["mistral-large-latest", "mistral-small-latest", "codestral-latest"],
+    },
+    "deepseek": {
+        "label": "DeepSeek",
+        "kind": "openai",
+        "base_url": "https://api.deepseek.com/v1",
+        "models": ["deepseek-chat", "deepseek-reasoner"],
+    },
+    "together": {
+        "label": "Together AI",
+        "kind": "openai",
+        "base_url": "https://api.together.xyz/v1",
+        "models": [
+            "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "Qwen/Qwen2.5-72B-Instruct-Turbo",
+            "mistralai/Mixtral-8x7B-Instruct-v0.1",
+        ],
+    },
+    "fireworks": {
+        "label": "Fireworks AI",
+        "kind": "openai",
+        "base_url": "https://api.fireworks.ai/inference/v1",
+        "models": [
+            "accounts/fireworks/models/llama-v3p3-70b-instruct",
+            "accounts/fireworks/models/qwen2p5-72b-instruct",
+        ],
+    },
+    "openrouter": {
+        "label": "OpenRouter",
+        "kind": "openai",
+        "base_url": "https://openrouter.ai/api/v1",
+        "models": [
+            "openai/gpt-4o",
+            "anthropic/claude-3.5-sonnet",
+            "google/gemini-2.0-flash-001",
+            "meta-llama/llama-3.3-70b-instruct",
+        ],
+    },
+    "xai": {
+        "label": "xAI (Grok)",
+        "kind": "openai",
+        "base_url": "https://api.x.ai/v1",
+        "models": ["grok-2-latest", "grok-beta"],
+    },
+    "perplexity": {
+        "label": "Perplexity",
+        "kind": "openai",
+        "base_url": "https://api.perplexity.ai",
+        "models": ["sonar", "sonar-pro", "sonar-reasoning"],
+        "json_mode": False,
+    },
+    "ollama": {
+        "label": "Ollama (local)",
+        "kind": "openai",
+        "base_url": "http://localhost:11434/v1",
+        "models": ["llama3.2", "qwen2.5", "mistral"],
+    },
 }
 
 
@@ -63,8 +124,20 @@ def _error_from_response(res: httpx.Response) -> ProviderError:
 
 
 async def _call_openai_compatible(
-    base_url: str, api_key: str, model: str, messages: list[dict], temperature: float
+    base_url: str,
+    api_key: str,
+    model: str,
+    messages: list[dict],
+    temperature: float,
+    json_mode: bool = True,
 ) -> str:
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
     async with httpx.AsyncClient(timeout=120) as client:
         res = await client.post(
             f"{base_url}/chat/completions",
@@ -72,12 +145,7 @@ async def _call_openai_compatible(
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
-            json={
-                "model": model,
-                "messages": messages,
-                "temperature": temperature,
-                "response_format": {"type": "json_object"},
-            },
+            json=body,
         )
     if res.status_code >= 400:
         raise _error_from_response(res)
@@ -159,7 +227,14 @@ async def _dispatch(
         return await _call_anthropic(info["base_url"], api_key, model, messages, temperature)
     if info["kind"] == "google":
         return await _call_google(info["base_url"], api_key, model, messages, temperature)
-    return await _call_openai_compatible(info["base_url"], api_key, model, messages, temperature)
+    return await _call_openai_compatible(
+        info["base_url"],
+        api_key,
+        model,
+        messages,
+        temperature,
+        info.get("json_mode", True),
+    )
 
 
 async def call_provider(
