@@ -16,7 +16,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
   editingTextId: null,
   draggingElement: null,
   currentItemStyle: {},
-  currentArrowHead: 'none',
+  currentArrowHead: 'solid-triangle',
   viewBackgroundColor: '#ffffff',
   setAppState: (partial) => set((state) => ({ ...state, ...partial })),
 }))

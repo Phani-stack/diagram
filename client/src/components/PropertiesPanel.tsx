@@ -214,7 +214,13 @@ export default function PropertiesPanel({
   const roughAny = roughClosed || has('line') || has('arrow') || has('freedraw')
   const nonText = selected.some((el) => el.type !== 'text')
   const showArrowSection = activeTool === 'arrow' || arrowSelected !== undefined
-  const currentHead = arrowSelected?.arrowHead ?? 'none'
+  const currentHead =
+    (arrowSelected as { endArrowhead?: ArrowHeadType | null } | undefined)?.endArrowhead ??
+    arrowSelected?.arrowHead ??
+    'none'
+  const currentStartHead =
+    (arrowSelected as { startArrowhead?: ArrowHeadType | null } | undefined)?.startArrowhead ??
+    'none'
 
   const isFillable = (el: ExcalidrawDataElement) =>
     el.type === 'rectangle' || el.type === 'diamond' || el.type === 'ellipse' || el.type === 'class'
@@ -260,7 +266,34 @@ export default function PropertiesPanel({
         .getState()
         .elements.map((el) =>
           ids.includes(el.id)
-            ? ({ ...el, arrowHead: head, version: el.version + 1, updated: Date.now() } as typeof el)
+            ? ({
+                ...el,
+                arrowHead: head === 'none' ? undefined : head,
+                endArrowhead: head === 'none' ? null : head,
+                version: el.version + 1,
+                updated: Date.now(),
+              } as typeof el)
+            : el
+        )
+    )
+  }
+
+  const applyStartArrowHead = (head: 'none' | ArrowHeadType) => {
+    const arrows = selected.filter((el) => el.type === 'arrow')
+    if (arrows.length === 0) return
+    pushHistory()
+    const ids = arrows.map((el) => el.id)
+    setElements(
+      useSceneStore
+        .getState()
+        .elements.map((el) =>
+          ids.includes(el.id)
+            ? ({
+                ...el,
+                startArrowhead: head === 'none' ? null : head,
+                version: el.version + 1,
+                updated: Date.now(),
+              } as typeof el)
             : el
         )
     )
@@ -528,7 +561,7 @@ export default function PropertiesPanel({
 
       {showArrowSection && (
         <>
-          <SectionLabel label="Arrowhead" />
+          <SectionLabel label="Arrowhead (end)" />
           <div className="flex gap-1 mb-3">
             {HEADS.map((h) => (
               <OptionButton
@@ -536,6 +569,20 @@ export default function PropertiesPanel({
                 title={h.title}
                 active={currentHead === h.key}
                 onClick={() => applyArrowHead(h.key)}
+                className="flex-1"
+              >
+                {h.label}
+              </OptionButton>
+            ))}
+          </div>
+          <SectionLabel label="Arrowhead (start)" />
+          <div className="flex gap-1 mb-3">
+            {HEADS.map((h) => (
+              <OptionButton
+                key={h.key}
+                title={h.title}
+                active={currentStartHead === h.key}
+                onClick={() => applyStartArrowHead(h.key)}
                 className="flex-1"
               >
                 {h.label}

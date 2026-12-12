@@ -9,6 +9,7 @@ export interface CreateStyle {
   fillStyle?: 'hachure' | 'cross-hatch' | 'solid'
   roughness?: 0 | 1 | 2
   arrowHead?: 'none' | ArrowHeadType
+  startArrowHead?: 'none' | ArrowHeadType
   routing?: ArrowRouting
 }
 
@@ -155,18 +156,22 @@ export function createElement(
     return { ...base, type } as ExcalidrawDataElement
   }
   if (type === 'line' || type === 'arrow') {
+    const endHead =
+      type === 'arrow' && style?.arrowHead && style.arrowHead !== 'none' ? style.arrowHead : null
+    const startHead =
+      type === 'arrow' && style?.startArrowHead && style.startArrowHead !== 'none'
+        ? style.startArrowHead
+        : null
     return {
       ...base,
       type,
       points: points ?? [{ x: 0, y: 0 }, { x: w, y: h }],
       startBinding: null,
       endBinding: null,
-      startArrowhead: null,
-      endArrowhead: null,
+      startArrowhead: startHead,
+      endArrowhead: endHead,
       routing: style?.routing ?? 'straight',
-      ...(type === 'arrow' && style?.arrowHead && style.arrowHead !== 'none'
-        ? { arrowHead: style.arrowHead }
-        : {}),
+      ...(endHead ? { arrowHead: endHead } : {}),
     } as ExcalidrawDataElement
   }
   if (type === 'freedraw') {

@@ -156,7 +156,13 @@ export function renderStatic(
         const path = getLinePath(el)
         const from = path[path.length - 2]
         const to = path[path.length - 1]
-        drawArrowHead(ctx, from, to, el.arrowHead, el.strokeColor)
+        const endHead =
+          (el as { endArrowhead?: ArrowHeadType | null }).endArrowhead ?? el.arrowHead
+        drawArrowHead(ctx, from, to, endHead, el.strokeColor)
+        const startHead = (el as { startArrowhead?: ArrowHeadType | null }).startArrowhead
+        if (startHead) {
+          drawArrowHead(ctx, path[1], path[0], startHead, el.strokeColor)
+        }
       }
     } else {
       ctx.translate(el.x, el.y)
@@ -320,9 +326,10 @@ function drawArrowHead(
   ctx: CanvasRenderingContext2D,
   a: { x: number; y: number },
   b: { x: number; y: number },
-  head: ArrowHeadType | undefined,
+  head: ArrowHeadType | null | undefined,
   color: string
 ) {
+  if (!head) return
   const angle = Math.atan2(b.y - a.y, b.x - a.x)
   const s = 12
   const ux = Math.cos(angle)
