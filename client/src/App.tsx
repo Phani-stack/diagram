@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2, Menu, Sparkles } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -16,6 +16,7 @@ import { useSceneStore } from './store/useSceneStore'
 import { useAuthStore } from './store/useAuthStore'
 import { useExplorerStore, hydrateFromData } from './store/useExplorerStore'
 import { api } from './lib/api'
+import { useIsMobile } from './hooks/useMediaQuery'
 import type { ExcalidrawDataElement } from './core/types'
 
 export default function App() {
@@ -26,6 +27,8 @@ export default function App() {
   const init = useAuthStore((s) => s.init)
   const [aiOpen, setAiOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [explorerOpen, setExplorerOpen] = useState(false)
+  const isMobile = useIsMobile()
   const [aiWidth, setAiWidth] = useState(() => {
     const saved = Number(sessionStorage.getItem('excalidraw-ai-width'))
     return saved >= 300 && saved <= 640 ? saved : 380
@@ -151,18 +154,50 @@ export default function App() {
 
   return (
     <div className="w-full h-full flex" style={{ background: viewBackgroundColor }}>
-      <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />
+      {!isMobile && <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />}
+
+      {isMobile && (
+        <>
+          {explorerOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-black/30"
+              onClick={() => setExplorerOpen(false)}
+            />
+          )}
+          <div
+            className={`fixed inset-y-0 left-0 z-50 transition-transform duration-200 ${
+              explorerOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            <ExplorerPanel
+              onOpenSettings={() => setSettingsOpen(true)}
+              forceExpanded
+              onMobileClose={() => setExplorerOpen(false)}
+            />
+          </div>
+        </>
+      )}
+
       <div className="flex-1 relative min-w-0">
         <Canvas />
-        <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} />
+        {isMobile && (
+          <button
+            title="Open explorer"
+            onClick={() => setExplorerOpen(true)}
+            className="absolute top-4 left-4 z-20 w-9 h-9 flex items-center justify-center rounded-xl bg-white text-[#1b1b1f] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]"
+          >
+            <Menu size={18} />
+          </button>
+        )}
+        <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} isMobile={isMobile} />
         <UndoRedo />
         <ZoomControls />
         <PropertiesPanel />
-        <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />
+        {!isMobile && <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />}
 
         <div
           className="absolute top-4 z-20 flex items-center gap-2 transition-[right] duration-200"
-          style={{ right: aiOpen ? aiWidth + 16 : 16 }}
+          style={{ right: isMobile ? 16 : aiOpen ? aiWidth + 16 : 16 }}
         >
           <button
             title="AI diagram assistant"
@@ -181,6 +216,7 @@ export default function App() {
           width={aiWidth}
           onWidthChange={setAiWidth}
           onOpenSettings={() => setSettingsOpen(true)}
+          isMobile={isMobile}
         />
 
         {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}

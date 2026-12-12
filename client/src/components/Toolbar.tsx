@@ -61,9 +61,11 @@ const UML_RELATIONS: {
 export default function Toolbar({
   aiOpen = false,
   aiWidth = 0,
+  isMobile = false,
 }: {
   aiOpen?: boolean
   aiWidth?: number
+  isMobile?: boolean
 }) {
   const activeTool = useAppStore((s) => s.activeTool)
   const toolLocked = useAppStore((s) => s.toolLocked)
@@ -92,8 +94,10 @@ export default function Toolbar({
 
   return (
     <div
-      style={{ left: aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }}
-      className="absolute top-4 -translate-x-1/2 z-10 flex items-center gap-1 p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] transition-[left] duration-200"
+      style={{ left: isMobile ? '50%' : aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }}
+      className={`absolute -translate-x-1/2 z-10 flex items-center gap-1 p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] transition-[left] duration-200 ${
+        isMobile ? 'top-16 flex-wrap justify-center max-w-[calc(100vw-1rem)]' : 'top-4'
+      }`}
     >
       {tools.map(({ key, label, Icon }) => (
         <button

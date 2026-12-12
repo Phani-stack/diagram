@@ -136,7 +136,7 @@ export default function PropertiesPanel() {
 
   if (selected.length === 0) {
     return (
-      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
+      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:max-h-[55vh] max-md:overflow-y-auto max-md:rounded-t-2xl max-md:rounded-b-none max-md:p-4 max-md:z-20">
         <SectionLabel label="Canvas" />
         <button
           onClick={() => setAppState({ gridEnabled: !gridEnabled })}

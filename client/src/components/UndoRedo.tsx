@@ -7,7 +7,7 @@ export default function UndoRedo() {
   const canUndo = useSceneStore((s) => s.history.past.length > 0)
   const canRedo = useSceneStore((s) => s.history.future.length > 0)
   return (
-    <div className="absolute top-4 left-4 z-10 flex items-center p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
+    <div className="absolute top-4 left-14 md:left-4 z-10 flex items-center p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
       <button
         title="Undo — Ctrl+Z"
         onClick={undo}

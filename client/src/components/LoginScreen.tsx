@@ -54,7 +54,7 @@ export default function LoginScreen() {
     <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#eef2ff] via-[#f8f7ff] to-[#ecfdf5] flex items-center justify-center">
       <SketchBackground />
 
-      <div className="relative w-[400px] max-w-[92vw] p-8 bg-white/95 backdrop-blur rounded-3xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_24px_70px_rgba(60,50,150,0.22)] fade-up">
+      <div className="relative w-[400px] max-w-[92vw] p-6 sm:p-8 bg-white/95 backdrop-blur rounded-3xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_24px_70px_rgba(60,50,150,0.22)] fade-up">
         {/* Mode tabs */}
         <div className="flex p-1 mb-5 bg-[#f2f2f5] rounded-xl">
           <button

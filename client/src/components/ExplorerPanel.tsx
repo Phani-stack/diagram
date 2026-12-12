@@ -26,7 +26,15 @@ import type { ExcalidrawDataElement } from '../core/types'
 const ROW_H = 30
 const INDENT = 14
 
-export default function ExplorerPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
+export default function ExplorerPanel({
+  onOpenSettings,
+  forceExpanded = false,
+  onMobileClose,
+}: {
+  onOpenSettings: () => void
+  forceExpanded?: boolean
+  onMobileClose?: () => void
+}) {
   const nodes = useExplorerStore((s) => s.nodes)
   const activeFileId = useExplorerStore((s) => s.activeFileId)
   const addFile = useExplorerStore((s) => s.addFile)
@@ -261,7 +269,7 @@ export default function ExplorerPanel({ onOpenSettings }: { onOpenSettings: () =
     ? nodes.filter((n) => n.name.toLowerCase().includes(search.trim().toLowerCase()))
     : null
 
-  if (sidebarCollapsed) {
+  if (sidebarCollapsed && !forceExpanded) {
     return (
       <div className="w-12 shrink-0 h-full bg-[#fbfbfc] border-r border-[#ececf0] flex flex-col items-center py-2 gap-1">
         <button
@@ -307,7 +315,7 @@ export default function ExplorerPanel({ onOpenSettings }: { onOpenSettings: () =
   return (
     <div
       className="relative shrink-0 h-full bg-[#fbfbfc] border-r border-[#ececf0] flex flex-col text-[#3b3b3b]"
-      style={{ width }}
+      style={{ width: forceExpanded ? 'min(82vw, 300px)' : width }}
     >
       {/* Header */}
       <div className="flex items-center justify-between pl-3.5 pr-2 h-11 shrink-0">
@@ -345,7 +353,7 @@ export default function ExplorerPanel({ onOpenSettings }: { onOpenSettings: () =
           </div>
           <button
             title="Hide explorer"
-            onClick={() => setSidebarCollapsed(true)}
+            onClick={() => (onMobileClose ? onMobileClose() : setSidebarCollapsed(true))}
             className="w-7 h-7 flex items-center justify-center rounded-md text-[#3b3b3b] hover:bg-[#f2f2f5]"
           >
             <PanelLeftClose size={16} />
@@ -417,26 +425,28 @@ export default function ExplorerPanel({ onOpenSettings }: { onOpenSettings: () =
       </div>
 
       {/* Resize handle */}
-      <div
-        title="Drag to resize"
-        className="absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-[#6965db]/40"
-        onPointerDown={(e) => {
-          draggingRef.current = true
-          ;(e.target as Element).setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={(e) => {
-          if (!draggingRef.current) return
-          setWidth(Math.min(460, Math.max(180, e.clientX)))
-        }}
-        onPointerUp={() => {
-          draggingRef.current = false
-          try {
-            localStorage.setItem('excalidraw-explorer-width', String(width))
-          } catch {
-            /* storage unavailable */
-          }
-        }}
-      />
+      {!forceExpanded && (
+        <div
+          title="Drag to resize"
+          className="absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-[#6965db]/40"
+          onPointerDown={(e) => {
+            draggingRef.current = true
+            ;(e.target as Element).setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (!draggingRef.current) return
+            setWidth(Math.min(460, Math.max(180, e.clientX)))
+          }}
+          onPointerUp={() => {
+            draggingRef.current = false
+            try {
+              localStorage.setItem('excalidraw-explorer-width', String(width))
+            } catch {
+              /* storage unavailable */
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

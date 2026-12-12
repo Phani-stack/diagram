@@ -95,12 +95,14 @@ export default function AiPanel({
   width,
   onWidthChange,
   onOpenSettings,
+  isMobile = false,
 }: {
   open: boolean
   onClose: () => void
   width: number
   onWidthChange: (w: number) => void
   onOpenSettings: () => void
+  isMobile?: boolean
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(DEFAULT_MESSAGES)
   const [input, setInput] = useState('')
@@ -281,23 +283,25 @@ export default function AiPanel({
       className={`absolute right-0 top-0 h-full bg-white border-l border-gray-200 shadow-[-8px_0_24px_rgba(0,0,0,0.06)] flex flex-col z-30 transition-transform duration-200 ${
         open ? 'translate-x-0' : 'translate-x-full'
       }`}
-      style={{ width }}
+      style={{ width: isMobile ? '100%' : width }}
     >
-      <div
-        title="Drag to resize"
-        className="absolute left-0 top-0 h-full w-1.5 cursor-ew-resize hover:bg-[#6965db]/40"
-        onPointerDown={(e) => {
-          draggingRef.current = true
-          ;(e.target as Element).setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={(e) => {
-          if (!draggingRef.current) return
-          onWidthChange(Math.min(640, Math.max(300, window.innerWidth - e.clientX)))
-        }}
-        onPointerUp={() => {
-          draggingRef.current = false
-        }}
-      />
+      {!isMobile && (
+        <div
+          title="Drag to resize"
+          className="absolute left-0 top-0 h-full w-1.5 cursor-ew-resize hover:bg-[#6965db]/40"
+          onPointerDown={(e) => {
+            draggingRef.current = true
+            ;(e.target as Element).setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (!draggingRef.current) return
+            onWidthChange(Math.min(640, Math.max(300, window.innerWidth - e.clientX)))
+          }}
+          onPointerUp={() => {
+            draggingRef.current = false
+          }}
+        />
+      )}
       <div className="flex items-center justify-between px-3 h-10 border-b border-gray-100 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Bot size={16} className="text-[#6965db] shrink-0" />
