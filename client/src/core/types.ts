@@ -74,6 +74,10 @@ export interface TextElement extends ElementBase {
   containerId: string | null
   width: number
   height: number
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
 }
 
 export type ArrowHeadType =

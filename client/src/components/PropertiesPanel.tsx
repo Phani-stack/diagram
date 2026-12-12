@@ -1,4 +1,4 @@
-import { Grid3x3, Copy, Trash2, ArrowUp, ArrowDown, Download, X } from 'lucide-react'
+import { Grid3x3, Copy, Trash2, ArrowUp, ArrowDown, Download, X, Bold, Italic, Underline, Strikethrough } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
@@ -297,6 +297,32 @@ export default function PropertiesPanel({
               } as typeof el)
             : el
         )
+    )
+  }
+
+  const applyTextStyle = (field: 'bold' | 'italic' | 'underline' | 'strike') => {
+    const texts = selected.filter((el) => el.type === 'text')
+    if (texts.length === 0) return
+    pushHistory()
+    const ids = texts.map((el) => el.id)
+    setElements(
+      useSceneStore
+        .getState()
+        .elements.map((el) => {
+          if (!ids.includes(el.id) || el.type !== 'text') return el
+          const t = el as typeof el & {
+            bold?: boolean
+            italic?: boolean
+            underline?: boolean
+            strike?: boolean
+          }
+          return {
+            ...el,
+            [field]: !t[field],
+            version: el.version + 1,
+            updated: Date.now(),
+          }
+        })
     )
   }
 
@@ -635,6 +661,41 @@ export default function PropertiesPanel({
                 {a.label}
               </OptionButton>
             ))}
+          </div>
+          <SectionLabel label="Style" />
+          <div className="flex gap-1 mb-3">
+            <OptionButton
+              title="Bold"
+              active={!!(textSelected as { bold?: boolean }).bold}
+              onClick={() => applyTextStyle('bold')}
+              className="flex-1"
+            >
+              <Bold size={14} />
+            </OptionButton>
+            <OptionButton
+              title="Italic"
+              active={!!(textSelected as { italic?: boolean }).italic}
+              onClick={() => applyTextStyle('italic')}
+              className="flex-1"
+            >
+              <Italic size={14} />
+            </OptionButton>
+            <OptionButton
+              title="Underline"
+              active={!!(textSelected as { underline?: boolean }).underline}
+              onClick={() => applyTextStyle('underline')}
+              className="flex-1"
+            >
+              <Underline size={14} />
+            </OptionButton>
+            <OptionButton
+              title="Strikethrough"
+              active={!!(textSelected as { strike?: boolean }).strike}
+              onClick={() => applyTextStyle('strike')}
+              className="flex-1"
+            >
+              <Strikethrough size={14} />
+            </OptionButton>
           </div>
         </>
       )}

@@ -115,6 +115,10 @@ export function createText(
     textAlign: 'left',
     verticalAlign: 'top',
     containerId: null,
+    bold: false,
+    italic: false,
+    underline: false,
+    strike: false,
   }
 }
 

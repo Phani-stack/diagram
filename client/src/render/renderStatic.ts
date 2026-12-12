@@ -98,7 +98,9 @@ export function renderStatic(
       const fs = el.fontSize ?? 20
       const lineH = fs * 1.25
       ctx.fillStyle = el.strokeColor
-      ctx.font = `${fs}px ${fontStack(el.fontFamily)}`
+      const weight = el.bold ? 'bold ' : ''
+      const italic = el.italic ? 'italic ' : ''
+      ctx.font = `${italic}${weight}${fs}px ${fontStack(el.fontFamily)}`
       ctx.textBaseline = 'top'
       const lines = (el.text ?? '').split('\n')
       lines.forEach((line, i) => {
@@ -106,7 +108,28 @@ export function renderStatic(
         let tx = el.x
         if (el.textAlign === 'center') tx = el.x + (el.width || 0) / 2
         else if (el.textAlign === 'right') tx = el.x + (el.width || 0)
-        ctx.fillText(line, tx, el.y + i * lineH)
+        const y = el.y + i * lineH
+        ctx.fillText(line, tx, y)
+        if (el.underline || el.strike) {
+          const w = ctx.measureText(line).width
+          let x0 = tx
+          if (el.textAlign === 'center') x0 = tx - w / 2
+          else if (el.textAlign === 'right') x0 = tx - w
+          ctx.strokeStyle = el.strokeColor
+          ctx.lineWidth = Math.max(1, fs / 16)
+          if (el.underline) {
+            ctx.beginPath()
+            ctx.moveTo(x0, y + fs * 1.08)
+            ctx.lineTo(x0 + w, y + fs * 1.08)
+            ctx.stroke()
+          }
+          if (el.strike) {
+            ctx.beginPath()
+            ctx.moveTo(x0, y + fs * 0.55)
+            ctx.lineTo(x0 + w, y + fs * 0.55)
+            ctx.stroke()
+          }
+        }
       })
       ctx.textAlign = 'left'
     } else if (el.type === 'class') {
