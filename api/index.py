@@ -3,6 +3,4 @@ from __future__ import annotations
 import sys
 
 sys.path.insert(0, "server")
-from server.app.main import app as _app
-
-app = _app
+from server.app.main import app
