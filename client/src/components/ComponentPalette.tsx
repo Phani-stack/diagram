@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { COMPONENTS, COMPONENT_CATEGORIES, type ComponentDef } from '../lib/components'
+import { COMPONENTS, COMPONENT_CATEGORIES, componentIcon, type ComponentDef } from '../lib/components'
 import { createElement, createText, measureTextBox } from '../core/elements'
 import { generateId } from '../core/types'
 import { useSceneStore } from '../store/useSceneStore'
@@ -15,8 +15,9 @@ function insertComponent(comp: ComponentDef) {
   const centerX = (viewW / 2 - app.scrollX) / app.zoom
   const centerY = (viewH / 2 - app.scrollY) / app.zoom
 
-  const width = 180
-  const height = 70
+  const nameBox = measureTextBox(comp.name, 14)
+  const width = Math.max(180, nameBox.width + 32)
+  const height = 92
   const x = centerX - width / 2
   const y = centerY - height / 2
   const groupId = generateId()
@@ -31,22 +32,32 @@ function insertComponent(comp: ComponentDef) {
     }),
     groupIds: [groupId],
   }
-  const box = measureTextBox(comp.name, 16)
-  const textEl = {
-    ...createText(x + (width - box.width) / 2, y + (height - box.height) / 2, comp.name, {
+  const icon = componentIcon(comp.name)
+  const iconBox = measureTextBox(icon, 28)
+  const iconEl = {
+    ...createText(x + (width - iconBox.width) / 2, y + 12, icon, {
       strokeColor: '#1e1e1e',
-      fontSize: 16,
+      fontSize: 28,
     }),
-    width: box.width,
-    height: box.height,
+    width: iconBox.width,
+    height: iconBox.height,
+    groupIds: [groupId],
+  }
+  const nameEl = {
+    ...createText(x + (width - nameBox.width) / 2, y + 56, comp.name, {
+      strokeColor: '#1e1e1e',
+      fontSize: 14,
+    }),
+    width: nameBox.width,
+    height: nameBox.height,
     groupIds: [groupId],
   }
 
   const { pushHistory, setElements } = useSceneStore.getState()
   pushHistory()
-  setElements([...useSceneStore.getState().elements, rectEl, textEl])
+  setElements([...useSceneStore.getState().elements, rectEl, iconEl, nameEl])
   useAppStore.getState().setAppState({
-    selectedElementIds: { [rectEl.id]: true, [textEl.id]: true },
+    selectedElementIds: { [rectEl.id]: true, [iconEl.id]: true, [nameEl.id]: true },
   })
 }
 
@@ -132,10 +143,7 @@ export default function ComponentPalette({
                     }}
                     className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-sm hover:bg-[#f1f0ff]"
                   >
-                    <span
-                      className="w-3 h-3 rounded-sm shrink-0 border border-black/10"
-                      style={{ background: c.color }}
-                    />
+                    <span className="text-base shrink-0">{componentIcon(c.name)}</span>
                     <span className="truncate">{c.name}</span>
                   </button>
                 ))}
