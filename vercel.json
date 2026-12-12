@@ -3,6 +3,12 @@
   "framework": "vite",
   "buildCommand": "cd client && npm install && npm run build",
   "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
   "rewrites": [
     { "source": "/auth/(.*)", "destination": "/api/index" },
     { "source": "/providers", "destination": "/api/index" },
