@@ -456,7 +456,7 @@ export default function Canvas() {
                 x: el.x + pts[pts.length - 1].x,
                 y: el.y + pts[pts.length - 1].y,
               }
-              if (Math.hypot(p.x - start.x, p.y - start.y) <= tol) {
+              if (Math.hypot(p.x - start.x, p.y - start.y) <= 14 / zoom) {
                 endpointState.current = {
                   id: el.id,
                   which: 'start',
@@ -466,7 +466,7 @@ export default function Canvas() {
                 setIsDraggingEndpoint(true)
                 return
               }
-              if (Math.hypot(p.x - end.x, p.y - end.y) <= tol) {
+              if (Math.hypot(p.x - end.x, p.y - end.y) <= 14 / zoom) {
                 endpointState.current = {
                   id: el.id,
                   which: 'end',
@@ -675,8 +675,9 @@ export default function Canvas() {
       const snap = st.snap as ExcalidrawDataElement & { points?: Point[] }
       const pts = snap.points ?? []
       const elementsNow = useSceneStore.getState().elements
-      const binding = findBinding(p, elementsNow, st.id, 12 / zoom)
-      let snapped = snapToObjectEdge(p, elementsNow, st.id, 12 / zoom)
+      const threshold = 24 / zoom
+      const binding = findBinding(p, elementsNow, st.id, threshold)
+      let snapped = snapToObjectEdge(p, elementsNow, st.id, threshold)
       if (binding) {
         const shape = elementsNow.find((el) => el.id === binding.elementId)
         if (shape) {
@@ -903,7 +904,7 @@ export default function Canvas() {
       const pts = [...(draft.points ?? []), { x: p.x - draft.x, y: p.y - draft.y }]
       setDraft({ ...draft, points: pts })
     } else if (draft.type === 'line' || draft.type === 'arrow') {
-      const snapped = snapToObjectEdge(p, elements, draft.id, 12 / zoom)
+      const snapped = snapToObjectEdge(p, elements, draft.id, 24 / zoom)
       setDraft({
         ...draft,
         points: [
@@ -972,9 +973,19 @@ export default function Canvas() {
       return
     }
     if (isMoving) {
+      const movedIds = new Set(moveState.current?.items.map((it) => it.id) ?? [])
       setIsMoving(false)
       moveState.current = null
       setGuides([])
+      if (movedIds.size > 0) {
+        const els = useSceneStore.getState().elements
+        const rebound = els.map((el) => {
+          if (!movedIds.has(el.id)) return el
+          if (el.type !== 'arrow' && el.type !== 'line') return el
+          return bindArrowEndpoints(el, els, 24 / zoom)
+        })
+        setElements(rebound)
+      }
       return
     }
     if (!draft) return
@@ -1011,7 +1022,7 @@ export default function Canvas() {
     setDraft(null)
     if (isEmptyShape || isEmptyStroke) return
     if (el.type === 'arrow' || el.type === 'line') {
-      el = bindArrowEndpoints(el, elements, 12 / zoom)
+      el = bindArrowEndpoints(el, elements, 24 / zoom)
     }
     pushHistory()
     setElements([...elements, el])

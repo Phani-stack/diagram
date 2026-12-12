@@ -46,17 +46,21 @@ export function shapeEdgePoint(shape: ExcalidrawDataElement, toward: Point): Poi
   const dx = toward.x - cx
   const dy = toward.y - cy
   if (dx === 0 && dy === 0) return { x: cx, y: cy }
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  const GAP = 3
   if (shape.type === 'ellipse') {
     const rx = b.width / 2 || 1
     const ry = b.height / 2 || 1
     const t = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry))
-    return { x: cx + dx * t, y: cy + dy * t }
+    return { x: cx + dx * t + ux * GAP, y: cy + dy * t + uy * GAP }
   }
   let t = Infinity
   if (dx !== 0) t = Math.min(t, (dx > 0 ? b.width / 2 : -b.width / 2) / dx)
   if (dy !== 0) t = Math.min(t, (dy > 0 ? b.height / 2 : -b.height / 2) / dy)
   if (!Number.isFinite(t)) return { x: cx, y: cy }
-  return { x: cx + dx * t, y: cy + dy * t }
+  return { x: cx + dx * t + ux * GAP, y: cy + dy * t + uy * GAP }
 }
 
 type Linear = ExcalidrawDataElement & {
@@ -82,7 +86,12 @@ export function bindArrowEndpoints(
   const endAbs = { x: a.x + pts[pts.length - 1].x, y: a.y + pts[pts.length - 1].y }
   const startBinding = findBinding(startAbs, elements, a.id, threshold)
   const endBinding = findBinding(endAbs, elements, a.id, threshold)
-  if (!startBinding && !endBinding) return arrow
+  if (!startBinding && !endBinding) {
+    if (a.startBinding || a.endBinding) {
+      return { ...a, startBinding: null, endBinding: null } as ExcalidrawDataElement
+    }
+    return arrow
+  }
 
   const byId = new Map(elements.map((el) => [el.id, el]))
   let newStart = startAbs
