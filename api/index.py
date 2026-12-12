@@ -1,9 +1,4 @@
-"""Vercel serverless entrypoint.
-
-Mounts the FastAPI backend so the static frontend (served by Vercel) and the
-API share one deployment. Handles both ``/api/...`` and ``/...`` request paths
-so it works regardless of how Vercel forwards the path.
-"""
+"""Vercel serverless entrypoint — re-exports the FastAPI backend directly."""
 from __future__ import annotations
 
 import sys
@@ -23,36 +18,10 @@ from fastapi.responses import JSONResponse  # noqa: E402
 
 _import_error: str | None = None
 try:
-    from app.main import app as backend  # noqa: E402
+    from app.main import app  # noqa: F401,E402
 except Exception as exc:  # pragma: no cover
-    backend = None  # type: ignore[assignment]
+    app = FastAPI()  # type: ignore[assignment]
     _import_error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}"
-
-
-class StripApiPrefix:
-    """ASGI middleware that removes a leading ``/api`` from the request path."""
-
-    def __init__(self, app):
-        self.app = app
-
-    async def __call__(self, scope, receive, send):
-        if scope.get("type") == "http":
-            path = scope.get("path", "")
-            if path == "/api" or path.startswith("/api/"):
-                scope = dict(scope)
-                scope["path"] = path[4:] or "/"
-                raw = scope.get("raw_path")
-                if raw:
-                    scope["raw_path"] = raw[4:] or b"/"
-        await self.app(scope, receive, send)
-
-
-app = FastAPI()
-app.add_middleware(StripApiPrefix)
-
-if backend is not None:
-    app.mount("/", backend)
-else:
 
     @app.get("/{full_path:path}")
     def _diagnostic(full_path: str) -> JSONResponse:
