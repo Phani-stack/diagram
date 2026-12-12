@@ -55,29 +55,6 @@ export default function LoginScreen() {
       <SketchBackground />
 
       <div className="relative w-[400px] max-w-[92vw] p-8 bg-white/95 backdrop-blur rounded-3xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_24px_70px_rgba(60,50,150,0.22)] fade-up">
-        <div className="flex items-center gap-3 mb-6">
-          <svg
-            width="42"
-            height="42"
-            viewBox="0 0 42 42"
-            fill="none"
-            stroke="#6965db"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="4" y="6" width="15" height="11" rx="2.5" />
-            <rect x="23" y="25" width="15" height="11" rx="2.5" />
-            <path d="M 19 11.5 C 26 11.5, 23 30.5, 23 30.5" />
-            <circle cx="19" cy="11.5" r="1.6" fill="#6965db" />
-            <circle cx="23" cy="30.5" r="1.6" fill="#6965db" />
-          </svg>
-          <div>
-            <div className="text-xl font-semibold text-[#1b1b1f] leading-tight">Diagram</div>
-            <div className="text-xs text-gray-500">Sketch · connect · create</div>
-          </div>
-        </div>
-
         {/* Mode tabs */}
         <div className="flex p-1 mb-5 bg-[#f2f2f5] rounded-xl">
           <button
@@ -160,10 +137,9 @@ export default function LoginScreen() {
           </button>
         </form>
 
-        <div className="mt-6 flex items-center gap-2 text-[11px] text-gray-400">
-          <span className="h-px flex-1 bg-gray-200" />
-          <span>Your diagrams, your account</span>
-          <span className="h-px flex-1 bg-gray-200" />
+        <div className="mt-6 text-center text-[11px] text-gray-400">
+          Designed and developed by{' '}
+          <span className="font-medium text-[#4a47b1]">@thephanik</span>
         </div>
       </div>
     </div>
