@@ -12,13 +12,26 @@ load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env")
 load_dotenv()
 
 
+def _on_vercel() -> bool:
+    return bool(
+        os.getenv("VERCEL")
+        or os.getenv("VERCEL_ENV")
+        or os.getenv("NOW_BUILDER")
+    )
+
+
 class Settings:
     def __init__(self) -> None:
         self.secret_key: str = os.getenv("SECRET_KEY", "dev-insecure-secret-change-me")
-        # Vercel's filesystem is ephemeral; use /tmp there (or set DATABASE_URL
-        # to a Postgres URL for persistence).
-        default_db = "sqlite:////tmp/app.db" if os.getenv("VERCEL") else "sqlite:///./data/app.db"
-        self.database_url: str = os.getenv("DATABASE_URL", default_db)
+        # Vercel's filesystem is read-only except /tmp, so any relative SQLite
+        # path must be redirected there. Absolute SQLite paths and Postgres
+        # URLs are left untouched.
+        url = os.getenv("DATABASE_URL", "")
+        if _on_vercel() and (
+            not url or (url.startswith("sqlite:///") and not url.startswith("sqlite:////"))
+        ):
+            url = "sqlite:////tmp/app.db"
+        self.database_url: str = url or "sqlite:///./data/app.db"
         self.cors_origins: list[str] = [
             o.strip()
             for o in os.getenv(

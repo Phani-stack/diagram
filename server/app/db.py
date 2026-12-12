@@ -15,7 +15,12 @@ if settings.database_url.startswith("sqlite:///"):
     path = settings.database_url.replace("sqlite:///", "", 1)
     directory = os.path.dirname(path)
     if directory:
-        os.makedirs(directory, exist_ok=True)
+        try:
+            os.makedirs(directory, exist_ok=True)
+        except OSError:
+            # Read-only filesystems (e.g. Vercel) cannot create directories;
+            # the configured path should already point at a writable location.
+            pass
 
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
 engine = create_engine(settings.database_url, connect_args=connect_args, future=True)
