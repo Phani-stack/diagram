@@ -24,6 +24,19 @@ export interface BoundElement {
   gap: number
 }
 
+/**
+ * An arrow endpoint attachment. `fx`/`fy` are the normalized position of the
+ * attachment point inside the shape's bounding box (0..1), so the arrow can
+ * attach anywhere on the object's boundary and follow it when it moves/resizes.
+ */
+export interface Binding {
+  elementId: string
+  focus: number
+  gap: number
+  fx?: number
+  fy?: number
+}
+
 export interface ElementBase {
   id: string
   type: ElementType
@@ -74,8 +87,8 @@ export type ArrowRouting = 'straight' | 'elbow' | 'curved'
 export interface ArrowElement extends ElementBase {
   type: 'arrow'
   points: Point[]
-  startBinding: { elementId: string; focus: number; gap: number } | null
-  endBinding: { elementId: string; focus: number; gap: number } | null
+  startBinding: Binding | null
+  endBinding: Binding | null
   startArrowhead: string | null
   endArrowhead: string | null
   arrowHead?: ArrowHeadType
@@ -85,8 +98,8 @@ export interface ArrowElement extends ElementBase {
 export interface LineElement extends ElementBase {
   type: 'line'
   points: Point[]
-  startBinding: { elementId: string; focus: number; gap: number } | null
-  endBinding: { elementId: string; focus: number; gap: number } | null
+  startBinding: Binding | null
+  endBinding: Binding | null
   startArrowhead: string | null
   endArrowhead: string | null
   routing?: ArrowRouting

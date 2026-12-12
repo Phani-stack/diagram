@@ -7,7 +7,7 @@ import { renderStatic } from '../render/renderStatic'
 import { hitTestElement } from '../core/hitTest'
 import { snapToObjectEdge } from '../core/snap'
 import { cloneElements } from '../core/clone'
-import { bindArrowEndpoints, findBinding, shapeEdgePoint, updateBoundArrows } from '../core/binding'
+import { bindArrowEndpoints, bindingPoint, findBinding, updateBoundArrows } from '../core/binding'
 import { createElement, createText, createClass, classLayout, measureTextBox, fontStack } from '../core/elements'
 import type { ExcalidrawDataElement, Point } from '../core/types'
 
@@ -680,11 +680,7 @@ export default function Canvas() {
       let snapped = snapToObjectEdge(p, elementsNow, st.id, threshold)
       if (binding) {
         const shape = elementsNow.find((el) => el.id === binding.elementId)
-        if (shape) {
-          const otherIdx = st.which === 'start' ? pts.length - 1 : 0
-          const other = { x: snap.x + pts[otherIdx].x, y: snap.y + pts[otherIdx].y }
-          snapped = shapeEdgePoint(shape, other)
-        }
+        if (shape) snapped = bindingPoint(shape, binding)
       }
       const newPts = pts.map((pt, i) => {
         if (st.which === 'start' && i === 0) return { x: snapped.x - snap.x, y: snapped.y - snap.y }

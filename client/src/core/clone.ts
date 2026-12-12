@@ -1,11 +1,5 @@
-import type { ExcalidrawDataElement } from './types'
+import type { Binding, ExcalidrawDataElement } from './types'
 import { generateId } from './types'
-
-interface Binding {
-  elementId: string
-  focus: number
-  gap: number
-}
 
 /**
  * Clones elements with fresh ids and remaps arrow bindings so a copied arrow

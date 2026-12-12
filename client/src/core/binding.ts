@@ -1,11 +1,5 @@
-import type { ExcalidrawDataElement, Point } from './types'
+import type { Binding, ExcalidrawDataElement, Point } from './types'
 import { elementBox } from '../render/renderStatic'
-
-export interface Binding {
-  elementId: string
-  focus: number
-  gap: number
-}
 
 const BINDABLE = new Set(['rectangle', 'diamond', 'ellipse', 'class'])
 
@@ -13,54 +7,82 @@ export function isBindable(el: ExcalidrawDataElement): boolean {
   return !el.isDeleted && BINDABLE.has(el.type)
 }
 
-/** Finds a shape near `point` that an arrow endpoint can bind to. */
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Nearest point on the shape's bounding-box boundary to `point`. */
+function nearestBoundaryPoint(b: Box, point: Point): Point {
+  const inside =
+    point.x >= b.x && point.x <= b.x + b.width && point.y >= b.y && point.y <= b.y + b.height
+  if (!inside) {
+    return {
+      x: Math.max(b.x, Math.min(point.x, b.x + b.width)),
+      y: Math.max(b.y, Math.min(point.y, b.y + b.height)),
+    }
+  }
+  const dl = point.x - b.x
+  const dr = b.x + b.width - point.x
+  const dt = point.y - b.y
+  const db = b.y + b.height - point.y
+  const m = Math.min(dl, dr, dt, db)
+  if (m === dl) return { x: b.x, y: point.y }
+  if (m === dr) return { x: b.x + b.width, y: point.y }
+  if (m === dt) return { x: point.x, y: b.y }
+  return { x: point.x, y: b.y + b.height }
+}
+
+/**
+ * Finds a shape near `point` that an arrow endpoint can bind to. The binding
+ * records the nearest boundary point so the arrow can attach anywhere on the
+ * object, not just at a fixed ray intersection.
+ */
 export function findBinding(
   point: Point,
   elements: ExcalidrawDataElement[],
   excludeId: string | null,
   threshold: number
 ): Binding | null {
-  let best: { el: ExcalidrawDataElement; dist: number } | null = null
+  let best: { el: ExcalidrawDataElement; dist: number; nearest: Point } | null = null
   for (const el of elements) {
     if (el.id === excludeId || !isBindable(el)) continue
     const b = elementBox(el)
     if (b.width <= 0 && b.height <= 0) continue
+    const nearest = nearestBoundaryPoint(b, point)
     const inside =
       point.x >= b.x && point.x <= b.x + b.width && point.y >= b.y && point.y <= b.y + b.height
-    const nx = Math.max(b.x, Math.min(point.x, b.x + b.width))
-    const ny = Math.max(b.y, Math.min(point.y, b.y + b.height))
-    const dist = inside ? 0 : Math.hypot(point.x - nx, point.y - ny)
-    if (dist <= threshold && (!best || dist < best.dist)) best = { el, dist }
+    const dist = inside ? 0 : Math.hypot(point.x - nearest.x, point.y - nearest.y)
+    if (dist <= threshold && (!best || dist < best.dist)) best = { el, dist, nearest }
   }
   if (!best) return null
   const b = elementBox(best.el)
-  const focus = b.width > 0 ? Math.max(0, Math.min(1, (point.x - b.x) / b.width)) : 0.5
-  return { elementId: best.el.id, focus, gap: 0 }
+  const fx = b.width > 0 ? (best.nearest.x - b.x) / b.width : 0.5
+  const fy = b.height > 0 ? (best.nearest.y - b.y) / b.height : 0.5
+  return { elementId: best.el.id, focus: fx, gap: 0, fx, fy }
 }
 
-/** Point on the shape's boundary along the ray from its center toward `toward`. */
-export function shapeEdgePoint(shape: ExcalidrawDataElement, toward: Point): Point {
+/** Absolute point on the shape's boundary encoded by a binding. */
+export function bindingPoint(shape: ExcalidrawDataElement, binding: Binding): Point {
   const b = elementBox(shape)
-  const cx = b.x + b.width / 2
-  const cy = b.y + b.height / 2
-  const dx = toward.x - cx
-  const dy = toward.y - cy
-  if (dx === 0 && dy === 0) return { x: cx, y: cy }
-  const len = Math.hypot(dx, dy) || 1
-  const ux = dx / len
-  const uy = dy / len
-  const GAP = 3
+  const fx = binding.fx ?? binding.focus
+  const fy = binding.fy ?? 0.5
+  const px = b.x + fx * b.width
+  const py = b.y + fy * b.height
   if (shape.type === 'ellipse') {
+    const cx = b.x + b.width / 2
+    const cy = b.y + b.height / 2
+    const dx = px - cx
+    const dy = py - cy
+    if (dx === 0 && dy === 0) return { x: cx, y: cy }
     const rx = b.width / 2 || 1
     const ry = b.height / 2 || 1
     const t = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry))
-    return { x: cx + dx * t + ux * GAP, y: cy + dy * t + uy * GAP }
+    return { x: cx + dx * t, y: cy + dy * t }
   }
-  let t = Infinity
-  if (dx !== 0) t = Math.min(t, (dx > 0 ? b.width / 2 : -b.width / 2) / dx)
-  if (dy !== 0) t = Math.min(t, (dy > 0 ? b.height / 2 : -b.height / 2) / dy)
-  if (!Number.isFinite(t)) return { x: cx, y: cy }
-  return { x: cx + dx * t + ux * GAP, y: cy + dy * t + uy * GAP }
+  return nearestBoundaryPoint(b, { x: px, y: py })
 }
 
 type Linear = ExcalidrawDataElement & {
@@ -98,11 +120,11 @@ export function bindArrowEndpoints(
   let newEnd = endAbs
   if (startBinding) {
     const shape = byId.get(startBinding.elementId)
-    if (shape) newStart = shapeEdgePoint(shape, endAbs)
+    if (shape) newStart = bindingPoint(shape, startBinding)
   }
   if (endBinding) {
     const shape = byId.get(endBinding.elementId)
-    if (shape) newEnd = shapeEdgePoint(shape, startAbs)
+    if (shape) newEnd = bindingPoint(shape, endBinding)
   }
   const newPts = pts.map((p, i) => {
     if (i === 0) return { x: 0, y: 0 }
@@ -143,11 +165,11 @@ export function updateBoundArrows(
     let newEnd = endAbs
     if (startBound) {
       const shape = byId.get(a.startBinding!.elementId)
-      if (shape) newStart = shapeEdgePoint(shape, endAbs)
+      if (shape) newStart = bindingPoint(shape, a.startBinding!)
     }
     if (endBound) {
       const shape = byId.get(a.endBinding!.elementId)
-      if (shape) newEnd = shapeEdgePoint(shape, startAbs)
+      if (shape) newEnd = bindingPoint(shape, a.endBinding!)
     }
     const dx = newStart.x - startAbs.x
     const dy = newStart.y - startAbs.y
