@@ -55,3 +55,5 @@ def init_db() -> None:
     db["provider_configs"].create_index([("user_id", ASCENDING)])
     db["provider_configs"].create_index([("id", ASCENDING)], unique=True)
     db["workspaces"].create_index([("user_id", ASCENDING)], unique=True)
+    db["shares"].create_index([("token", ASCENDING)], unique=True)
+    db["shares"].create_index([("user_id", ASCENDING)])

@@ -80,6 +80,7 @@ export default function Canvas() {
     currentArrowHead,
     toolLocked,
     setAppState,
+    viewOnly,
   } = useAppStore()
   const { elements, setElements, updateElement, pushHistory, undo, redo } = useSceneStore()
   const [draft, setDraft] = useState<ExcalidrawDataElement | null>(null)
@@ -214,6 +215,7 @@ export default function Canvas() {
     if (!canvas) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
+      if (viewOnly) return
       const rect = canvas.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
@@ -237,6 +239,7 @@ export default function Canvas() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (viewOnly) return
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
       if (e.ctrlKey || e.metaKey) {
@@ -433,6 +436,14 @@ export default function Canvas() {
       commitEdit()
     }
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
+    if (viewOnly) {
+      // View-only: allow pan only (middle/right click or alt+drag).
+      if (e.button === 1 || e.button === 2 || e.altKey || activeTool === 'hand') {
+        panState.current = { cx: e.clientX, cy: e.clientY, sx: scrollX, sy: scrollY }
+        setIsPanning(true)
+      }
+      return
+    }
     if (e.button === 2) {
       rightClickPanRef.current = true
       if (activeTool !== 'hand') {
@@ -654,7 +665,8 @@ export default function Canvas() {
       !isResizing &&
       !isMoving &&
       !draft &&
-      activeTool === 'select'
+      activeTool === 'select' &&
+      !viewOnly
     ) {
       const selEls = elements.filter((el) => selectedElementIds[el.id] && !el.isDeleted)
       let found: string | null = null
@@ -1098,7 +1110,7 @@ export default function Canvas() {
   }
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    if (activeTool !== 'select') return
+    if (viewOnly || activeTool !== 'select') return
     const p = toScene(e.clientX, e.clientY)
     for (let i = elements.length - 1; i >= 0; i--) {
       const el = elements[i]

@@ -41,3 +41,13 @@ class Workspace:
     id: int
     user_id: int
     data: str
+
+
+@dataclass
+class Share:
+    id: int
+    user_id: int
+    token: str
+    data: str
+    created_at: datetime | None = None
+    expires_at: datetime | None = None

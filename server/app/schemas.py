@@ -1,6 +1,7 @@
 """Pydantic request/response schemas."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -83,6 +84,23 @@ class WorkspaceIn(BaseModel):
 
 
 class WorkspaceOut(BaseModel):
+    data: dict[str, Any]
+
+
+class ShareCreate(BaseModel):
+    data: dict[str, Any]
+    expires_in_minutes: int | None = None
+
+
+class ShareOut(BaseModel):
+    id: int
+    token: str
+    url: str
+    created_at: datetime | None = None
+    expires_at: datetime | None = None
+
+
+class ShareDataOut(BaseModel):
     data: dict[str, Any]
 
 

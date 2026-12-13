@@ -1,6 +1,7 @@
 """MongoDB data-access helpers used by the routers."""
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timezone
 from typing import Any
 
@@ -161,3 +162,66 @@ def save_workspace(user_id: int, data: str) -> Workspace:
         {"user_id": int(user_id)}, {"$set": {"data": data, "updated_at": _now()}}
     )
     return Workspace(id=int(existing["id"]), user_id=int(user_id), data=data)
+
+
+# ------------------------------------------------------------------ shares
+
+def create_share(
+    user_id: int, data: str, expires_at: datetime | None = None
+) -> Share:
+    share_id = next_id("shares")
+    token = secrets.token_urlsafe(24)
+    doc = {
+        "id": share_id,
+        "user_id": int(user_id),
+        "token": token,
+        "data": data,
+        "created_at": _now(),
+        "expires_at": expires_at,
+    }
+    get_db()["shares"].insert_one(doc)
+    return Share(
+        id=share_id,
+        user_id=int(user_id),
+        token=token,
+        data=data,
+        created_at=doc["created_at"],
+        expires_at=doc.get("expires_at"),
+    )
+
+
+def get_share_by_token(token: str) -> Share | None:
+    db = get_db()
+    doc = db["shares"].find_one({"token": token})
+    if not doc:
+        return None
+    if doc.get("expires_at") and doc["expires_at"] < _now():
+        return None
+    return Share(
+        id=int(doc["id"]),
+        user_id=int(doc["user_id"]),
+        token=doc["token"],
+        data=doc.get("data", ""),
+        created_at=doc.get("created_at"),
+        expires_at=doc.get("expires_at"),
+    )
+
+
+def delete_share(share_id: int, user_id: int) -> bool:
+    res = get_db()["shares"].delete_one({"id": int(share_id), "user_id": int(user_id)})
+    return res.deleted_count > 0
+
+
+def list_shares(user_id: int) -> list[Share]:
+    docs = get_db()["shares"].find({"user_id": int(user_id)}).sort("created_at", -1)
+    return [
+        Share(
+            id=int(d["id"]),
+            user_id=int(d["user_id"]),
+            token=d["token"],
+            data=d.get("data", ""),
+            created_at=d.get("created_at"),
+            expires_at=d.get("expires_at"),
+        )
+        for d in docs
+    ]

@@ -20,7 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .config import get_settings
 from .db import init_db
 from .rate_limit import limiter
-from .routers import ai, auth, settings as settings_router
+from .routers import ai, auth, settings as settings_router, share
 
 logging.basicConfig(
     level=logging.INFO,
@@ -68,6 +68,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 app.include_router(auth.router)
 app.include_router(settings_router.router)
 app.include_router(ai.router)
+app.include_router(share.router)
 
 
 @app.get("/health")

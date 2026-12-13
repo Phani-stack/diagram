@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -11,17 +11,22 @@ import LoginScreen from './components/LoginScreen'
 import AiSettingsModal from './components/AiSettingsModal'
 import ComponentPalette from './components/ComponentPalette'
 import Minimap from './components/Minimap'
+import ShareButton from './components/ShareButton'
+import ShareDialog from './components/ShareDialog'
 import { measureTextBox } from './core/elements'
 import { useAppStore } from './store/useAppStore'
 import { useSceneStore } from './store/useSceneStore'
 import { useAuthStore } from './store/useAuthStore'
-import { useExplorerStore, hydrateFromData } from './store/useExplorerStore'
+import { useExplorerStore, hydrateFromData, type ExplorerNode } from './store/useExplorerStore'
 import { api } from './lib/api'
 import { useIsMobile } from './hooks/useMediaQuery'
 import type { ExcalidrawDataElement } from './core/types'
 
 export default function App() {
   const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
+  const viewOnly = useAppStore((s) => s.viewOnly)
+  const shareToken = useAppStore((s) => s.shareToken)
+  const setViewOnly = useAppStore((s) => s.setViewOnly)
   const token = useAuthStore((s) => s.token)
   const userId = useAuthStore((s) => s.user?.id)
   const loading = useAuthStore((s) => s.loading)
@@ -31,6 +36,7 @@ export default function App() {
   const [explorerOpen, setExplorerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const isMobile = useIsMobile()
   const selectedElementIds = useAppStore((s) => s.selectedElementIds)
   const prevSelectedCount = useRef(0)
@@ -58,16 +64,72 @@ export default function App() {
   })
 
   useEffect(() => {
-    init()
-  }, [init])
-
-  useEffect(() => {
     try {
       sessionStorage.setItem('excalidraw-ai-width', String(aiWidth))
     } catch {
       /* ignore */
     }
   }, [aiWidth])
+
+  useEffect(() => {
+    init()
+  }, [init])
+
+  // ------------------------------------------------------------------ share link handling
+  useEffect(() => {
+    let cancelled = false
+    const tokenFromPath = window.location.pathname.match(/\/s\/([^/]+)$/)?.[1]
+    const tokenFromQuery = new URLSearchParams(window.location.search).get('share')
+          const shareTokenValue = tokenFromPath ?? tokenFromQuery
+
+    if (shareTokenValue && !cancelled) {
+      ;(async () => {
+        try {
+          const { data } = await api.shareGet(shareTokenValue)
+          const rawNodes =
+            data.nodes && Array.isArray(data.nodes)
+              ? (data.nodes as { id: string; name: string; type: string; parentId: string | null; elements?: unknown[] }[])
+              : [{ id: 'page-1', name: 'Shared Page', type: 'file', parentId: null, elements: data.elements }]
+          const nodes: ExplorerNode[] = rawNodes.map((n) => ({
+            id: n.id,
+            name: n.name,
+            type: n.type === 'folder' ? 'folder' : ('file' as const),
+            parentId: n.parentId,
+            elements: Array.isArray(n.elements) ? (n.elements as unknown[]) : undefined,
+          }))
+          const activeFileId =
+            typeof data.activeFileId === 'string' && data.activeFileId
+              ? data.activeFileId
+              : nodes.find((n) => n.type === 'file')?.id ?? 'page-1'
+
+          useExplorerStore.setState({ nodes, activeFileId })
+          useSceneStore.setState({
+            elements: (data.elements as ExcalidrawDataElement[]) ?? [],
+            history: { past: [], future: [] },
+          })
+          useAppStore.setState({
+            viewBackgroundColor:
+              typeof data.viewBackgroundColor === 'string' ? data.viewBackgroundColor : '#ffffff',
+            gridEnabled: data.gridEnabled !== false,
+          })
+          useAppStore.getState().setViewOnly(true, shareTokenValue)
+
+          // Clean URL without replacing history entry so back/forward still works.
+          const url = new URL(window.location.href)
+          url.searchParams.delete('share')
+          if (tokenFromPath) {
+            url.pathname = window.location.pathname.replace(/\/s\/[^/]+$/, '')
+          }
+          if (!cancelled) window.history.replaceState(null, '', url.toString())
+        } catch {
+          /* share load failed — fall through to normal flow */
+        }
+      })()
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -89,23 +151,25 @@ export default function App() {
     }
 
     // Logged out: clear everything so the next account starts clean.
-    if (!userId) {
+    if (!userId && !shareToken) {
       useExplorerStore.setState({ nodes: [], activeFileId: '' })
       useSceneStore.setState({ elements: [], history: { past: [], future: [] } })
       return
     }
 
     // The backend is the single source of truth (per account).
-    ;(async () => {
-      let hydrated: ReturnType<typeof hydrateFromData>
-      try {
-        const { data } = await api.getWorkspace()
-        hydrated = hydrateFromData(data && Object.keys(data).length > 0 ? data : null)
-      } catch {
-        hydrated = hydrateFromData(null)
-      }
-      if (!cancelled) applyHydrated(hydrated)
-    })()
+    if (!shareToken) {
+      ;(async () => {
+        let hydrated: ReturnType<typeof hydrateFromData>
+        try {
+          const { data } = await api.getWorkspace()
+          hydrated = hydrateFromData(data && Object.keys(data).length > 0 ? data : null)
+        } catch {
+          hydrated = hydrateFromData(null)
+        }
+        if (!cancelled) applyHydrated(hydrated)
+      })()
+    }
 
     let dirty = false
     const mark = () => {
@@ -117,7 +181,7 @@ export default function App() {
       useAppStore.subscribe(mark),
     ]
     const timer = setInterval(() => {
-      if (!dirty) return
+      if (!dirty || viewOnly) return
       dirty = false
       const st = useExplorerStore.getState()
       const nodes = st.nodes.map((n) =>
@@ -138,7 +202,7 @@ export default function App() {
       unsubs.forEach((u) => u())
       clearInterval(timer)
     }
-  }, [userId])
+  }, [userId, shareToken, viewOnly])
 
   useEffect(() => {
     let cancelled = false
@@ -171,15 +235,15 @@ export default function App() {
     )
   }
 
-  if (!token) {
+  if (!token && !shareToken) {
     return <LoginScreen />
   }
 
   return (
     <div className="w-full h-full flex" style={{ background: viewBackgroundColor }}>
-      {!isMobile && <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />}
+      {!viewOnly && !isMobile && <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />}
 
-      {isMobile && (
+      {isMobile && !viewOnly && (
         <>
           {explorerOpen && (
             <div
@@ -203,7 +267,7 @@ export default function App() {
 
       <div className="flex-1 relative min-w-0">
         <Canvas />
-        {isMobile && (
+        {!viewOnly && isMobile && (
           <button
             title="Open explorer"
             onClick={() => setExplorerOpen(true)}
@@ -212,45 +276,66 @@ export default function App() {
             <Menu size={18} />
           </button>
         )}
-        <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} isMobile={isMobile} />
-        <UndoRedo />
-        <ZoomControls />
-        <PropertiesPanel open={propertiesOpen} onClose={() => setPropertiesOpen(false)} />
-        {!isMobile && <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />}
+        {!viewOnly && (
+          <>
+            <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} isMobile={isMobile} />
+            <UndoRedo />
+            <ZoomControls />
+            <PropertiesPanel open={propertiesOpen} onClose={() => setPropertiesOpen(false)} />
+          </>
+        )}
+        {!viewOnly && !isMobile && <Minimap aiOpen={aiOpen} aiWidth={aiWidth} />}
 
         <div
           className="absolute top-4 z-20 flex items-center gap-2 transition-[right] duration-200"
           style={{ right: isMobile ? 16 : aiOpen ? aiWidth + 16 : 16 }}
         >
-          <button
-            title="Search components (Ctrl+K)"
-            onClick={() => setPaletteOpen(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-white text-[#1b1b1f] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff]"
-          >
-            <Boxes size={16} />
-          </button>
-          <button
-            title="Toggle properties"
-            onClick={() => setPropertiesOpen((v) => !v)}
-            className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
-              propertiesOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
-            }`}
-          >
-            <SlidersHorizontal size={16} />
-          </button>
-          <button
-            title="AI diagram assistant"
-            onClick={() => setAiOpen((v) => !v)}
-            className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
-              aiOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
-            }`}
-          >
-            <Sparkles size={16} />
-          </button>
+          {!viewOnly && (
+            <>
+              <button
+                title="Search components (Ctrl+K)"
+                onClick={() => setPaletteOpen(true)}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white text-[#1b1b1f] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff]"
+              >
+                <Boxes size={16} />
+              </button>
+              <button
+                title="Toggle properties"
+                onClick={() => setPropertiesOpen((v) => !v)}
+                className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+                  propertiesOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+                }`}
+              >
+                <SlidersHorizontal size={16} />
+              </button>
+              <button
+                title="AI diagram assistant"
+                onClick={() => setAiOpen((v) => !v)}
+                className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+                  aiOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+                }`}
+              >
+                <Sparkles size={16} />
+              </button>
+              <ShareButton />
+            </>
+          )}
+          {viewOnly && (
+            <button
+              title="Exit view-only mode"
+              onClick={() => {
+                setViewOnly(false)
+                window.location.replace(window.location.origin)
+              }}
+              className="w-9 h-9 flex items-center justify-center rounded-xl bg-[#e0dfff] text-[#4a47b1] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]"
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
 
         <AiPanel
-          open={aiOpen}
+          open={aiOpen && !viewOnly}
           onClose={() => setAiOpen(false)}
           width={aiWidth}
           onWidthChange={setAiWidth}
@@ -259,6 +344,7 @@ export default function App() {
         />
 
         {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}
+        {shareOpen && <ShareDialog onClose={() => setShareOpen(false)} />}
         <ComponentPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       </div>
     </div>
