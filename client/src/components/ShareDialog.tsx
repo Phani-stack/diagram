@@ -127,13 +127,6 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
                 <Copy size={15} /> Copy
               </button>
             </div>
-            <button
-              onClick={createOrUpdate}
-              disabled={creating}
-              className="mt-3 text-xs text-[#4a47b1] hover:underline disabled:opacity-50"
-            >
-              {creating ? 'Updating…' : 'Update link with current page'}
-            </button>
           </div>
         ) : (
           <button

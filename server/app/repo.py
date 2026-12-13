@@ -1,6 +1,7 @@
 """MongoDB data-access helpers used by the routers."""
 from __future__ import annotations
 
+import json
 import secrets
 from datetime import datetime, timezone
 from typing import Any
@@ -214,6 +215,39 @@ def create_share(
     )
 
 
+def _live_share_data(user_id: int, page_id: str) -> str | None:
+    """Builds share data from the owner's current workspace so the link always
+    reflects the latest saved page content (no manual "update" needed)."""
+    ws = get_workspace(user_id)
+    if ws is None or not ws.data:
+        return None
+    try:
+        workspace = json.loads(ws.data)
+    except json.JSONDecodeError:
+        return None
+    nodes = workspace.get("nodes")
+    if not isinstance(nodes, list):
+        return None
+    page = next(
+        (
+            n
+            for n in nodes
+            if isinstance(n, dict) and n.get("id") == page_id and n.get("type") == "file"
+        ),
+        None,
+    )
+    if page is None:
+        return None
+    data = {
+        "nodes": [page],
+        "activeFileId": page_id,
+        "elements": page.get("elements", []),
+        "viewBackgroundColor": workspace.get("viewBackgroundColor", "#ffffff"),
+        "gridEnabled": workspace.get("gridEnabled", True),
+    }
+    return json.dumps(data)
+
+
 def get_share_by_token(token: str) -> Share | None:
     db = get_db()
     doc = db["shares"].find_one({"token": token})
@@ -221,7 +255,7 @@ def get_share_by_token(token: str) -> Share | None:
         return None
     if doc.get("expires_at") and doc["expires_at"] < _now():
         return None
-    return Share(
+    share = Share(
         id=int(doc["id"]),
         user_id=int(doc["user_id"]),
         token=doc["token"],
@@ -230,6 +264,12 @@ def get_share_by_token(token: str) -> Share | None:
         created_at=doc.get("created_at"),
         expires_at=doc.get("expires_at"),
     )
+    # Prefer live page content; fall back to the stored snapshot.
+    if share.page_id:
+        live = _live_share_data(share.user_id, share.page_id)
+        if live is not None:
+            share.data = live
+    return share
 
 
 def delete_share(share_id: int, user_id: int) -> bool:
