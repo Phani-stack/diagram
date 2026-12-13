@@ -6,7 +6,9 @@ import { useExplorerStore } from '../store/useExplorerStore'
 import { useAppStore } from '../store/useAppStore'
 
 export default function ShareDialog({ onClose }: { onClose: () => void }) {
-  const [shares, setShares] = useState<{ id: number; token: string; url: string }[]>([])
+  const [shares, setShares] = useState<
+    { id: number; token: string; url: string; page_id: string }[]
+  >([])
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -58,8 +60,8 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
         gridEnabled,
         elements,
       }
-      const result = await api.shareCreate(data as Record<string, unknown>)
-      setNotice('Share link created')
+      const result = await api.shareCreate(data as Record<string, unknown>, activeFileId)
+      setNotice('Share link ready')
       setTimeout(() => setNotice(null), 2000)
       await refreshShares()
       copyUrl(result.url)
@@ -80,6 +82,8 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
       setError(err instanceof Error ? err.message : 'Failed to delete share link')
     }
   }
+
+  const existingForPage = shares.find((s) => s.page_id === activeFileId)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
@@ -124,8 +128,17 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
             ) : (
               <Share2 size={16} />
             )}
-            {creating ? 'Creating link…' : 'Create view-only link'}
+            {creating
+              ? 'Creating link…'
+              : existingForPage
+                ? 'Update view-only link'
+                : 'Create view-only link'}
           </button>
+          {existingForPage && (
+            <p className="text-[11px] text-gray-400 mt-1.5 text-center">
+              A link already exists for this page — updating keeps the same URL.
+            </p>
+          )}
         </div>
 
         <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">

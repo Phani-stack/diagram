@@ -22,11 +22,12 @@ def create_share_route(
     expires_at = None
     if payload.expires_in_minutes is not None:
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=payload.expires_in_minutes)
-    share = create_share(user.id, json.dumps(payload.data), expires_at)
+    share = create_share(user.id, json.dumps(payload.data), payload.page_id, expires_at)
     return ShareOut(
         id=share.id,
         token=share.token,
         url=f"/s/{share.token}",
+        page_id=share.page_id,
         created_at=share.created_at,
         expires_at=share.expires_at,
     )
@@ -52,6 +53,7 @@ def list_shares_route(user: User = Depends(get_current_user)) -> list[ShareOut]:
             id=s.id,
             token=s.token,
             url=f"/s/{s.token}",
+            page_id=s.page_id,
             created_at=s.created_at,
             expires_at=s.expires_at,
         )

@@ -49,5 +49,6 @@ class Share:
     user_id: int
     token: str
     data: str
+    page_id: str = ""
     created_at: datetime | None = None
     expires_at: datetime | None = None

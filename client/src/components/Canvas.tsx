@@ -215,7 +215,6 @@ export default function Canvas() {
     if (!canvas) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      if (viewOnly) return
       const rect = canvas.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
@@ -437,11 +436,9 @@ export default function Canvas() {
     }
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     if (viewOnly) {
-      // View-only: allow pan only (middle/right click or alt+drag).
-      if (e.button === 1 || e.button === 2 || e.altKey || activeTool === 'hand') {
-        panState.current = { cx: e.clientX, cy: e.clientY, sx: scrollX, sy: scrollY }
-        setIsPanning(true)
-      }
+      // View-only: any drag pans the canvas; no editing.
+      panState.current = { cx: e.clientX, cy: e.clientY, sx: scrollX, sy: scrollY }
+      setIsPanning(true)
       return
     }
     if (e.button === 2) {
@@ -1324,15 +1321,17 @@ export default function Canvas() {
 
   const cursor = isPanning
     ? 'grabbing'
-    : isResizing
-      ? cursorForHandle(resizeHandle)
-      : hoverHandle
-        ? cursorForHandle(hoverHandle)
-        : activeTool === 'hand'
-          ? 'grab'
-          : activeTool === 'select'
-            ? 'default'
-            : 'crosshair'
+    : viewOnly
+      ? 'grab'
+      : isResizing
+        ? cursorForHandle(resizeHandle)
+        : hoverHandle
+          ? cursorForHandle(hoverHandle)
+          : activeTool === 'hand'
+            ? 'grab'
+            : activeTool === 'select'
+              ? 'default'
+              : 'crosshair'
 
   return (
     <div

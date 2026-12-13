@@ -89,6 +89,7 @@ class WorkspaceOut(BaseModel):
 
 class ShareCreate(BaseModel):
     data: dict[str, Any]
+    page_id: str = ""
     expires_in_minutes: int | None = None
 
 
@@ -96,6 +97,7 @@ class ShareOut(BaseModel):
     id: int
     token: str
     url: str
+    page_id: str = ""
     created_at: datetime | None = None
     expires_at: datetime | None = None
 

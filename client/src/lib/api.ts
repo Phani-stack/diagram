@@ -129,16 +129,21 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ data }),
     }),
-  shareCreate: (data: Record<string, unknown>, expiresInMinutes?: number) =>
-    request<{ id: number; token: string; url: string }>('/shares', {
+  shareCreate: (data: Record<string, unknown>, pageId?: string, expiresInMinutes?: number) =>
+    request<{ id: number; token: string; url: string; page_id: string }>('/shares', {
       method: 'POST',
-      body: JSON.stringify({ data, expires_in_minutes: expiresInMinutes ?? null }),
+      body: JSON.stringify({
+        data,
+        page_id: pageId ?? '',
+        expires_in_minutes: expiresInMinutes ?? null,
+      }),
     }),
   shareGet: (token: string) =>
     request<{ data: Record<string, unknown> }>(`/shares/${token}`, {
       method: 'GET',
     }),
-  shareList: () => request<{ id: number; token: string; url: string }[]>('/shares'),
+  shareList: () =>
+    request<{ id: number; token: string; url: string; page_id: string }[]>('/shares'),
   shareDelete: (shareId: number) =>
     request<{ ok: boolean }>(`/shares/${shareId}`, { method: 'DELETE' }),
 }

@@ -167,24 +167,48 @@ def save_workspace(user_id: int, data: str) -> Workspace:
 # ------------------------------------------------------------------ shares
 
 def create_share(
-    user_id: int, data: str, expires_at: datetime | None = None
+    user_id: int,
+    data: str,
+    page_id: str = "",
+    expires_at: datetime | None = None,
 ) -> Share:
+    db = get_db()
+    # One link per page: reuse the existing share for this page instead of
+    # piling up duplicates on every click.
+    if page_id:
+        existing = db["shares"].find_one({"user_id": int(user_id), "page_id": page_id})
+        if existing is not None:
+            db["shares"].update_one(
+                {"id": int(existing["id"])},
+                {"$set": {"data": data, "expires_at": expires_at, "updated_at": _now()}},
+            )
+            return Share(
+                id=int(existing["id"]),
+                user_id=int(user_id),
+                token=existing["token"],
+                data=data,
+                page_id=page_id,
+                created_at=existing.get("created_at"),
+                expires_at=expires_at,
+            )
     share_id = next_id("shares")
     token = secrets.token_urlsafe(24)
     doc = {
         "id": share_id,
         "user_id": int(user_id),
+        "page_id": page_id,
         "token": token,
         "data": data,
         "created_at": _now(),
         "expires_at": expires_at,
     }
-    get_db()["shares"].insert_one(doc)
+    db["shares"].insert_one(doc)
     return Share(
         id=share_id,
         user_id=int(user_id),
         token=token,
         data=data,
+        page_id=page_id,
         created_at=doc["created_at"],
         expires_at=doc.get("expires_at"),
     )
@@ -202,6 +226,7 @@ def get_share_by_token(token: str) -> Share | None:
         user_id=int(doc["user_id"]),
         token=doc["token"],
         data=doc.get("data", ""),
+        page_id=doc.get("page_id", ""),
         created_at=doc.get("created_at"),
         expires_at=doc.get("expires_at"),
     )
@@ -220,6 +245,7 @@ def list_shares(user_id: int) -> list[Share]:
             user_id=int(d["user_id"]),
             token=d["token"],
             data=d.get("data", ""),
+            page_id=d.get("page_id", ""),
             created_at=d.get("created_at"),
             expires_at=d.get("expires_at"),
         )
