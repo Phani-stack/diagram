@@ -17,7 +17,10 @@
     { "source": "/configs", "destination": "/api/index" },
     { "source": "/configs/(.*)", "destination": "/api/index" },
     { "source": "/workspace", "destination": "/api/index" },
+    { "source": "/shares", "destination": "/api/index" },
+    { "source": "/shares/(.*)", "destination": "/api/index" },
     { "source": "/ai/(.*)", "destination": "/api/index" },
-    { "source": "/health", "destination": "/api/index" }
+    { "source": "/health", "destination": "/api/index" },
+    { "source": "/s/(.*)", "destination": "/index.html" }
   ]
 }

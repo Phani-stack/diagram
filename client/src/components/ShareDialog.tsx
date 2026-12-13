@@ -30,9 +30,14 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
     refreshShares()
   }, [refreshShares])
 
+  const absoluteUrl = (path: string) => {
+    if (/^https?:\/\//i.test(path)) return path
+    return `${window.location.origin}${path.startsWith('/') ? '' : '/'}${path}`
+  }
+
   const copyUrl = (url: string) => {
     navigator.clipboard
-      .writeText(url)
+      .writeText(absoluteUrl(url))
       .then(() => setNotice('Link copied to clipboard'))
       .catch(() => setNotice('Could not copy link'))
     setTimeout(() => setNotice(null), 2000)
@@ -43,13 +48,15 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
     setError(null)
     setNotice(null)
     try {
-      const active = nodes.find((n) => n.id === activeFileId && n.type === 'file')
+      const liveNodes = nodes.map((n) =>
+        n.id === activeFileId && n.type === 'file' ? { ...n, elements } : n
+      )
       const data = {
-        nodes,
+        nodes: liveNodes,
         activeFileId,
         viewBackgroundColor,
         gridEnabled,
-        elements: active?.elements ?? elements,
+        elements,
       }
       const result = await api.shareCreate(data as Record<string, unknown>)
       setNotice('Share link created')
@@ -137,7 +144,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 text-sm text-[#1b1b1f] truncate">
                     <span className="text-[#6965db] font-medium">🔗</span>
-                    <span className="truncate">{s.url}</span>
+                    <span className="truncate">{absoluteUrl(s.url)}</span>
                   </div>
                   <div className="text-[11px] text-gray-400 truncate">
                     Open in view-only mode — no editing tools
