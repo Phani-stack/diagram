@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .db import get_db, next_id
-from .models import ProviderConfig, User, UserSettings, Workspace
+from .models import ProviderConfig, Share, User, UserSettings, Workspace
 
 
 def _now() -> datetime:
