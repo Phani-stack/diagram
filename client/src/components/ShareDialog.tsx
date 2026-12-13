@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Copy, Loader2, Share2, Trash2, X } from 'lucide-react'
+import { Copy, Loader2, Share2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useSceneStore } from '../store/useSceneStore'
 import { useExplorerStore } from '../store/useExplorerStore'
 import { useAppStore } from '../store/useAppStore'
 
+type ShareLink = { id: number; token: string; url: string; page_id: string }
+
 export default function ShareDialog({ onClose }: { onClose: () => void }) {
-  const [shares, setShares] = useState<
-    { id: number; token: string; url: string; page_id: string }[]
-  >([])
+  const [share, setShare] = useState<ShareLink | null>(null)
+  const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -19,23 +20,25 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
   const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
   const gridEnabled = useAppStore((s) => s.gridEnabled)
 
-  const refreshShares = useCallback(async () => {
-    try {
-      const list = await api.shareList()
-      setShares(list)
-    } catch {
-      /* shares list is optional */
-    }
-  }, [])
-
-  useEffect(() => {
-    refreshShares()
-  }, [refreshShares])
-
   const absoluteUrl = (path: string) => {
     if (/^https?:\/\//i.test(path)) return path
     return `${window.location.origin}${path.startsWith('/') ? '' : '/'}${path}`
   }
+
+  const loadShare = useCallback(async () => {
+    try {
+      const list = await api.shareList()
+      setShare(list.find((s) => s.page_id === activeFileId) ?? null)
+    } catch {
+      /* no link yet */
+    } finally {
+      setLoading(false)
+    }
+  }, [activeFileId])
+
+  useEffect(() => {
+    loadShare()
+  }, [loadShare])
 
   const copyUrl = (url: string) => {
     navigator.clipboard
@@ -45,7 +48,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
     setTimeout(() => setNotice(null), 2000)
   }
 
-  const createShare = async () => {
+  const createOrUpdate = async () => {
     setCreating(true)
     setError(null)
     setNotice(null)
@@ -61,9 +64,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
         elements,
       }
       const result = await api.shareCreate(data as Record<string, unknown>, activeFileId)
-      setNotice('Share link ready')
-      setTimeout(() => setNotice(null), 2000)
-      await refreshShares()
+      setShare(result)
       copyUrl(result.url)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create share link')
@@ -72,23 +73,10 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const removeShare = async (id: number) => {
-    try {
-      await api.shareDelete(id)
-      setNotice('Share link removed')
-      setTimeout(() => setNotice(null), 2000)
-      await refreshShares()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete share link')
-    }
-  }
-
-  const existingForPage = shares.find((s) => s.page_id === activeFileId)
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
       <div
-        className="w-[560px] max-w-[94vw] max-h-[88vh] overflow-y-auto p-5 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
+        className="w-[520px] max-w-[94vw] p-5 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -102,8 +90,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="text-sm text-gray-600 mb-4">
-          Create a view-only link for the current page. Anyone with the link can open it without
-          editing tools.
+          Anyone with this link can open the page in view-only mode, without editing tools.
         </p>
 
         {error && (
@@ -117,9 +104,40 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        <div className="mb-4">
+        {loading ? (
+          <div className="flex items-center gap-2 text-sm text-gray-500 py-4 justify-center">
+            <Loader2 size={16} className="animate-spin" /> Loading…
+          </div>
+        ) : share ? (
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">
+              View-only link
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                readOnly
+                value={absoluteUrl(share.url)}
+                onFocus={(e) => e.target.select()}
+                className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-gray-200 text-sm text-[#1b1b1f] bg-[#fafafa] outline-none"
+              />
+              <button
+                onClick={() => copyUrl(share.url)}
+                className="h-10 px-4 flex items-center gap-2 rounded-lg bg-[#6965db] text-white text-sm font-medium hover:bg-[#5a56c7]"
+              >
+                <Copy size={15} /> Copy
+              </button>
+            </div>
+            <button
+              onClick={createOrUpdate}
+              disabled={creating}
+              className="mt-3 text-xs text-[#4a47b1] hover:underline disabled:opacity-50"
+            >
+              {creating ? 'Updating…' : 'Update link with current page'}
+            </button>
+          </div>
+        ) : (
           <button
-            onClick={createShare}
+            onClick={createOrUpdate}
             disabled={creating}
             className="w-full h-10 flex items-center justify-center gap-2 rounded-lg bg-[#6965db] text-white text-sm font-medium disabled:opacity-50"
           >
@@ -128,58 +146,8 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
             ) : (
               <Share2 size={16} />
             )}
-            {creating
-              ? 'Creating link…'
-              : existingForPage
-                ? 'Update view-only link'
-                : 'Create view-only link'}
+            {creating ? 'Creating link…' : 'Create view-only link'}
           </button>
-          {existingForPage && (
-            <p className="text-[11px] text-gray-400 mt-1.5 text-center">
-              A link already exists for this page — updating keeps the same URL.
-            </p>
-          )}
-        </div>
-
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">
-          Share links
-        </div>
-
-        {shares.length === 0 ? (
-          <div className="text-sm text-gray-400 py-2">No share links yet.</div>
-        ) : (
-          <div className="space-y-1.5">
-            {shares.map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 text-sm text-[#1b1b1f] truncate">
-                    <span className="text-[#6965db] font-medium">🔗</span>
-                    <span className="truncate">{absoluteUrl(s.url)}</span>
-                  </div>
-                  <div className="text-[11px] text-gray-400 truncate">
-                    Open in view-only mode — no editing tools
-                  </div>
-                </div>
-                <button
-                  title="Copy link"
-                  onClick={() => copyUrl(s.url)}
-                  className="w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:bg-[#f1f0ff]"
-                >
-                  <Copy size={13} />
-                </button>
-                <button
-                  title="Delete link"
-                  onClick={() => removeShare(s.id)}
-                  className="w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            ))}
-          </div>
         )}
       </div>
     </div>
