@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from ..deps import get_current_user
-from ..models import Share, User
-from ..repo import create_share, delete_share, get_share_by_token, list_shares, save_workspace
+from ..models import User
+from ..repo import create_share, delete_share, get_share_by_token, list_shares
 from ..schemas import ShareCreate, ShareDataOut, ShareOut
 
 router = APIRouter(prefix="/shares", tags=["shares"])
@@ -59,10 +59,15 @@ def list_shares_route(user: User = Depends(get_current_user)) -> list[ShareOut]:
     ]
 
 
-@router.delete("/{share_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{share_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
 def delete_share_route(
     share_id: int,
     user: User = Depends(get_current_user),
-) -> None:
+) -> Response:
     if not delete_share(share_id, user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
