@@ -134,7 +134,7 @@ export default function AiSettingsModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
       <div
-        className="w-[520px] max-w-[94vw] max-h-[88vh] overflow-y-auto p-5 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
+        className="w-[520px] max-w-[94vw] max-h-[88vh] overflow-y-auto p-5 bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -224,7 +224,7 @@ export default function AiSettingsModal({ onClose }: { onClose: () => void }) {
                       setProvider(e.target.value)
                       setModel('auto')
                     }}
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-sm bg-white outline-none focus:border-[#6965db]"
+                    className="w-full h-9 px-3 rounded-lg border border-gray-200 dark:border-[#444] text-sm bg-white dark:bg-[#1e1e1e] dark:text-[#e5e5e5] outline-none focus:border-[#6965db]"
                   >
                     {providers.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -241,7 +241,7 @@ export default function AiSettingsModal({ onClose }: { onClose: () => void }) {
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
                     placeholder="auto — or type any model name"
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-sm bg-white outline-none focus:border-[#6965db]"
+                    className="w-full h-9 px-3 rounded-lg border border-gray-200 dark:border-[#444] text-sm bg-white dark:bg-[#1e1e1e] dark:text-[#e5e5e5] outline-none focus:border-[#6965db]"
                   />
                   <datalist id="ai-model-options">
                     <option value="auto">Auto (recommended)</option>

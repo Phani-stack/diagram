@@ -23,6 +23,7 @@ export interface PersistedData {
   activeFileId: string
   viewBackgroundColor: string
   gridEnabled: boolean
+  theme?: 'light' | 'dark'
 }
 
 function migrate(parsed: Record<string, unknown>): { nodes: ExplorerNode[]; activeFileId: string } | null {
@@ -271,6 +272,7 @@ export function hydrateFromData(data: Record<string, unknown> | null): {
   activeFileId: string
   viewBackgroundColor?: string
   gridEnabled?: boolean
+  theme?: 'light' | 'dark'
 } {
   const migrated = data ? migrate(data) : null
   const nodes = migrated ? sanitizeNodes(migrated.nodes) : [makeFile('Page 1', null)]
@@ -285,5 +287,6 @@ export function hydrateFromData(data: Record<string, unknown> | null): {
     viewBackgroundColor:
       typeof data?.viewBackgroundColor === 'string' ? data.viewBackgroundColor : undefined,
     gridEnabled: data?.gridEnabled !== false,
+    theme: data?.theme === 'dark' ? 'dark' : data?.theme === 'light' ? 'light' : undefined,
   }
 }

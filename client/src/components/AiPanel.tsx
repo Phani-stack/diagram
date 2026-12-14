@@ -313,7 +313,7 @@ export default function AiPanel({
 
   return (
     <div
-      className={`absolute right-0 top-0 h-full bg-white border-l border-gray-200 shadow-[-8px_0_24px_rgba(0,0,0,0.06)] flex flex-col z-30 transition-transform duration-200 ${
+      className={`absolute right-0 top-0 h-full bg-white dark:bg-[#1e1e1e] border-l border-gray-200 dark:border-[#333] shadow-[-8px_0_24px_rgba(0,0,0,0.06)] flex flex-col z-30 transition-transform duration-200 ${
         open ? 'translate-x-0' : 'translate-x-full'
       }`}
       style={{ width: isMobile ? '100%' : width }}
@@ -335,16 +335,16 @@ export default function AiPanel({
           }}
         />
       )}
-      <div className="flex items-center justify-between px-3 h-10 border-b border-gray-100 shrink-0">
+      <div className="flex items-center justify-between px-3 h-10 border-b border-gray-100 dark:border-[#333] shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Bot size={16} className="text-[#6965db] shrink-0" />
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 shrink-0">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">
             AI
           </span>
           <button
             title="Change provider / model"
             onClick={onOpenSettings}
-            className="flex items-center gap-1 min-w-0 px-1.5 h-6 rounded-md text-[11px] text-gray-500 hover:bg-[#f1f0ff] hover:text-[#4a47b1]"
+            className="flex items-center gap-1 min-w-0 px-1.5 h-6 rounded-md text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a] hover:text-[#4a47b1] dark:hover:text-[#c9c7ff]"
           >
             <Settings size={11} className="shrink-0" />
             <span className="truncate max-w-[150px]">{activeModel || 'Configure model'}</span>
@@ -353,7 +353,7 @@ export default function AiPanel({
         <button
           title="Close"
           onClick={onClose}
-          className="w-6 h-6 flex items-center justify-center rounded text-[#1b1b1f] hover:bg-[#f1f0ff] shrink-0"
+          className="w-6 h-6 flex items-center justify-center rounded text-[#1b1b1f] dark:text-[#e5e5e5] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a] shrink-0"
         >
           <X size={14} />
         </button>
@@ -370,7 +370,7 @@ export default function AiPanel({
                 className={`max-w-[85%] px-3.5 py-2.5 rounded-xl text-base leading-relaxed whitespace-pre-wrap break-words ${
                   m.role === 'user'
                     ? 'bg-[#6965db] text-white rounded-br-sm'
-                    : 'bg-[#f1f0ff] text-[#1b1b1f] rounded-bl-sm'
+                    : 'bg-[#f1f0ff] dark:bg-[#2a2a2a] text-[#1b1b1f] dark:text-[#e5e5e5] rounded-bl-sm'
                 }`}
               >
                 {m.content}
@@ -383,7 +383,7 @@ export default function AiPanel({
                     key={opt}
                     onClick={() => answerOption(opt)}
                     disabled={busy}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#6965db] text-[#4a47b1] text-xs hover:bg-[#e0dfff] disabled:opacity-50"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1e1e1e] border border-[#6965db] text-[#4a47b1] dark:text-[#c9c7ff] text-xs hover:bg-[#e0dfff] disabled:opacity-50"
                   >
                     {opt}
                   </button>
@@ -394,7 +394,7 @@ export default function AiPanel({
         ))}
         {busy && (
           <div className="flex justify-start">
-            <div className="bg-[#f1f0ff] text-[#1b1b1f] px-3.5 py-2.5 rounded-xl rounded-bl-sm text-base flex items-center gap-1.5">
+            <div className="bg-[#f1f0ff] dark:bg-[#2a2a2a] text-[#1b1b1f] dark:text-[#e5e5e5] px-3.5 py-2.5 rounded-xl rounded-bl-sm text-base flex items-center gap-1.5">
               <Loader2 size={14} className="animate-spin" />
               Thinking…
             </div>
@@ -402,7 +402,7 @@ export default function AiPanel({
         )}
       </div>
 
-      <div className="p-3 border-t border-gray-100 shrink-0">
+      <div className="p-3 border-t border-gray-100 dark:border-[#333] shrink-0">
         <div className="flex items-end gap-2">
           <textarea
             value={input}
@@ -415,7 +415,7 @@ export default function AiPanel({
             }}
             placeholder="Draw, ask, or request deletions…"
             rows={3}
-            className="flex-1 resize-none text-base leading-relaxed px-3 py-2.5 rounded-lg border border-gray-200 outline-none focus:border-[#6965db]"
+            className="flex-1 resize-none text-base leading-relaxed px-3 py-2.5 rounded-lg border border-gray-200 dark:border-[#444] dark:bg-[#1e1e1e] dark:text-[#e5e5e5] outline-none focus:border-[#6965db]"
           />
           <button
             title="Send"
@@ -426,7 +426,7 @@ export default function AiPanel({
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
           </button>
         </div>
-        <div className="flex items-center gap-1 mt-1.5 text-[10px] text-gray-400">
+        <div className="flex items-center gap-1 mt-1.5 text-[10px] text-gray-400 dark:text-gray-500">
           <Sparkles size={10} />
           Powered by Groq — Enter to send, Shift+Enter for a new line
         </div>

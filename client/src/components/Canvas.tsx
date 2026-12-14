@@ -4,6 +4,8 @@ import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { clampZoom } from '../core/math'
 import { renderStatic } from '../render/renderStatic'
+import { onImageLoad } from '../render/imageCache'
+import { insertImageFile } from '../lib/insertImage'
 import { hitTestElement } from '../core/hitTest'
 import { snapToObjectEdge } from '../core/snap'
 import { getLinePath } from '../core/linePath'
@@ -81,6 +83,7 @@ export default function Canvas() {
     toolLocked,
     setAppState,
     viewOnly,
+    theme,
   } = useAppStore()
   const { elements, setElements, updateElement, pushHistory, undo, redo } = useSceneStore()
   const [draft, setDraft] = useState<ExcalidrawDataElement | null>(null)
@@ -160,7 +163,9 @@ export default function Canvas() {
       rect.width,
       rect.height,
       new Set(Object.keys(selectedElementIds).filter((id) => id !== hideId)),
-      draft ? new Set([draft.id]) : new Set()
+      draft ? new Set([draft.id]) : new Set(),
+      undefined,
+      theme
     )
     if (marquee) {
       const x = Math.min(marquee.x0, marquee.x1) * zoom + scrollX
@@ -199,11 +204,13 @@ export default function Canvas() {
       }
       ctx.restore()
     }
-  }, [elements, draft, scrollX, scrollY, zoom, gridEnabled, selectedElementIds, marquee, editing, guides])
+  }, [elements, draft, scrollX, scrollY, zoom, gridEnabled, selectedElementIds, marquee, editing, guides, theme])
 
   useEffect(() => {
     draw()
   }, [draw])
+
+  useEffect(() => onImageLoad(() => draw()), [draw])
 
   useEffect(() => {
     window.addEventListener('resize', draw)
@@ -386,6 +393,21 @@ export default function Canvas() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedElementIds, elements, setAppState, setElements, pushHistory, undo, redo])
+
+  useEffect(() => {
+    if (viewOnly) return
+    const onPaste = (e: ClipboardEvent) => {
+      const files = e.clipboardData?.files
+      if (!files || files.length === 0) return
+      const image = Array.from(files).find((f) => f.type.startsWith('image/'))
+      if (image) {
+        e.preventDefault()
+        insertImageFile(image)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [viewOnly])
 
   const toScene = (clientX: number, clientY: number): Point => {
     const rect = canvasRef.current!.getBoundingClientRect()
@@ -1342,6 +1364,20 @@ export default function Canvas() {
         marginTop: 10,
         position: 'relative',
         overflow: 'hidden',
+      }}
+      onDragOver={(e) => {
+        if (viewOnly) return
+        if (Array.from(e.dataTransfer.items).some((i) => i.kind === 'file')) {
+          e.preventDefault()
+        }
+      }}
+      onDrop={(e) => {
+        if (viewOnly) return
+        const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'))
+        if (file) {
+          e.preventDefault()
+          insertImageFile(file)
+        }
       }}
     >
       <canvas

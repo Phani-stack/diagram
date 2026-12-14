@@ -76,7 +76,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
       <div
-        className="w-[520px] max-w-[94vw] p-5 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
+        className="w-[520px] max-w-[94vw] p-5 bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -89,7 +89,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <p className="text-sm text-gray-600 mb-4">
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
           Anyone with this link can open the page in view-only mode, without editing tools.
         </p>
 
@@ -118,7 +118,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }) {
                 readOnly
                 value={absoluteUrl(share.url)}
                 onFocus={(e) => e.target.select()}
-                className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-gray-200 text-sm text-[#1b1b1f] bg-[#fafafa] outline-none"
+                className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-gray-200 dark:border-[#444] text-sm text-[#1b1b1f] dark:text-[#e5e5e5] bg-[#fafafa] dark:bg-[#242424] outline-none"
               />
               <button
                 onClick={() => copyUrl(share.url)}

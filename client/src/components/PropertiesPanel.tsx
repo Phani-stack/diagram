@@ -72,7 +72,7 @@ function Swatch({
       title={title}
       onClick={onClick}
       className={`w-7 h-7 rounded-md border ${
-        active ? 'ring-2 ring-[#6965db] border-transparent' : 'border-gray-200'
+        active ? 'ring-2 ring-[#6965db] border-transparent' : 'border-gray-200 dark:border-[#444]'
       }`}
       style={
         color === 'transparent'
@@ -89,8 +89,8 @@ function Swatch({
 function SectionLabel({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex justify-between items-center mb-1.5">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{label}</span>
-      {value && <span className="text-[11px] text-gray-400 lowercase">{value}</span>}
+      <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</span>
+      {value && <span className="text-[11px] text-gray-400 dark:text-gray-500 lowercase">{value}</span>}
     </div>
   )
 }
@@ -113,7 +113,9 @@ function OptionButton({
       title={title}
       onClick={onClick}
       className={`h-8 rounded-md text-xs flex items-center justify-center ${
-        active ? 'bg-[#e0dfff] text-[#4a47b1]' : 'text-[#1b1b1f] hover:bg-[#f1f0ff]'
+        active
+          ? 'bg-[#e0dfff] text-[#4a47b1] dark:bg-[#3a3a5c] dark:text-[#c9c7ff]'
+          : 'text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a]'
       } ${className}`}
     >
       {children}
@@ -145,9 +147,9 @@ export default function PropertiesPanel({
 
   if (selected.length === 0) {
     return (
-      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] max-h-[calc(100vh-5rem)] overflow-y-auto max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:max-h-[55vh] max-md:overflow-y-auto max-md:rounded-t-2xl max-md:rounded-b-none max-md:p-4 max-md:z-20">
+      <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white dark:bg-[#1e1e1e] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] max-h-[calc(100vh-5rem)] overflow-y-auto max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:max-h-[55vh] max-md:overflow-y-auto max-md:rounded-t-2xl max-md:rounded-b-none max-md:p-4 max-md:z-20">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             Canvas
           </span>
           {onClose && (
@@ -163,7 +165,9 @@ export default function PropertiesPanel({
         <button
           onClick={() => setAppState({ gridEnabled: !gridEnabled })}
           className={`w-full h-9 px-3 rounded-lg text-sm flex items-center gap-2 mb-3 ${
-            gridEnabled ? 'bg-[#e0dfff] text-[#4a47b1]' : 'text-[#1b1b1f] hover:bg-[#f1f0ff]'
+            gridEnabled
+              ? 'bg-[#e0dfff] text-[#4a47b1] dark:bg-[#3a3a5c] dark:text-[#c9c7ff]'
+              : 'text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a]'
           }`}
         >
           <Grid3x3 size={16} strokeWidth={1.8} />
@@ -186,7 +190,7 @@ export default function PropertiesPanel({
           onClick={() =>
             exportToPng(useSceneStore.getState().elements, {}, { scale: 3, background: '#ffffff' })
           }
-          className="w-full h-9 px-3 rounded-lg text-sm flex items-center gap-2 text-[#1b1b1f] hover:bg-[#f1f0ff]"
+          className="w-full h-9 px-3 rounded-lg text-sm flex items-center gap-2 text-[#1b1b1f] dark:text-[#e5e5e5] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]"
         >
           <Download size={16} strokeWidth={1.8} />
           Download page
@@ -445,10 +449,10 @@ export default function PropertiesPanel({
   }
 
   return (
-    <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
+    <div className="absolute left-4 top-16 z-10 w-64 p-3 bg-white dark:bg-[#1e1e1e] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)]">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-          Shape <span className="text-gray-400 normal-case">· {selected.length} selected</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          Shape <span className="text-gray-400 dark:text-gray-500 normal-case">· {selected.length} selected</span>
         </span>
         {onClose && (
           <button
@@ -625,7 +629,7 @@ export default function PropertiesPanel({
           <select
             value={textSelected.fontFamily}
             onChange={(e) => applyFontFamily(e.target.value)}
-            className="w-full h-8 mb-3 px-2 rounded-md border border-gray-200 text-sm bg-white outline-none focus:border-[#6965db]"
+            className="w-full h-8 mb-3 px-2 rounded-md border border-gray-200 dark:border-[#444] text-sm bg-white dark:bg-[#1e1e1e] dark:text-[#e5e5e5] outline-none focus:border-[#6965db]"
             style={{ fontFamily: textSelected.fontFamily }}
           >
             {FONT_FAMILIES.map((f) => (
@@ -744,7 +748,7 @@ export default function PropertiesPanel({
         </OptionButton>
       </div>
 
-      <div className="flex gap-1 pt-2 border-t border-gray-100">
+      <div className="flex gap-1 pt-2 border-t border-gray-100 dark:border-[#333]">
         <OptionButton
           title="Duplicate — Ctrl+D"
           active={false}

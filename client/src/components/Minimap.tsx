@@ -19,6 +19,7 @@ export default function Minimap({
   const scrollX = useAppStore((s) => s.scrollX)
   const scrollY = useAppStore((s) => s.scrollY)
   const zoom = useAppStore((s) => s.zoom)
+  const theme = useAppStore((s) => s.theme)
   const setAppState = useAppStore((s) => s.setAppState)
 
   const compute = () => {
@@ -44,12 +45,25 @@ export default function Minimap({
     const c = compute()
     if (!c) {
       ctx.clearRect(0, 0, W, H)
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = theme === 'dark' ? '#121212' : '#ffffff'
       ctx.fillRect(0, 0, W, H)
       return
     }
     const els = elements.filter((e) => !e.isDeleted)
-    renderStatic(ctx, els, c.offsetX, c.offsetY, c.scale, false, W, H, new Set(), new Set(), '#ffffff')
+    renderStatic(
+      ctx,
+      els,
+      c.offsetX,
+      c.offsetY,
+      c.scale,
+      false,
+      W,
+      H,
+      new Set(),
+      new Set(),
+      theme === 'dark' ? '#121212' : '#ffffff',
+      theme
+    )
 
     const canvasEl = document.querySelector('canvas')
     const rect = canvasEl?.getBoundingClientRect()
@@ -67,7 +81,7 @@ export default function Minimap({
       (x1 - x0) * c.scale,
       (y1 - y0) * c.scale
     )
-  }, [elements, scrollX, scrollY, zoom])
+  }, [elements, scrollX, scrollY, zoom, theme])
 
   const moveTo = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current
@@ -89,7 +103,7 @@ export default function Minimap({
 
   return (
     <div
-      className="absolute bottom-4 z-10 rounded-lg overflow-hidden bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.12)] transition-[right] duration-200"
+      className="absolute bottom-4 z-10 rounded-lg overflow-hidden bg-white dark:bg-[#1e1e1e] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.12)] transition-[right] duration-200"
       style={{ right: aiOpen ? aiWidth + 16 : 16 }}
     >
       <canvas

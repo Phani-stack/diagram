@@ -1,25 +1,30 @@
 import rough from 'roughjs'
 import type { ExcalidrawDataElement } from '../core/types'
+import { themedFill, themedStroke, type Theme } from './theme'
 
 const generator = rough.generator()
 const cache = new Map<string, any>()
 
-export function getDrawable(el: ExcalidrawDataElement, skipCache = false): any {
+export function getDrawable(
+  el: ExcalidrawDataElement,
+  skipCache = false,
+  theme: Theme = 'light'
+): any {
   if (el.type === 'text' || el.type === 'image' || el.type === 'frame' || el.type === 'class') return null
-  const key = `${el.id}:${el.version}`
+  const key = `${el.id}:${el.version}:${theme}`
   const hit = cache.get(key)
   if (hit) return hit
   const w = el.width || 0
   const h = el.height || 0
   const isStrokeOnly = el.type === 'line' || el.type === 'arrow' || el.type === 'freedraw'
   const opts = {
-    stroke: el.strokeColor,
+    stroke: themedStroke(el.strokeColor, theme),
     strokeWidth: el.strokeWidth,
     roughness: el.roughness,
     fill:
       isStrokeOnly || !el.backgroundColor || el.backgroundColor === 'transparent'
         ? undefined
-        : el.backgroundColor,
+        : themedFill(el.backgroundColor, theme),
     fillStyle: el.fillStyle,
     strokeLineDash:
       el.strokeStyle === 'dashed' ? [8, 6] : el.strokeStyle === 'dotted' ? [1.5, 4] : undefined,

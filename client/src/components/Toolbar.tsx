@@ -16,9 +16,11 @@ import {
   Unlock,
   Maximize,
   GripVertical,
+  ImagePlus,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { fitToContent } from '../lib/viewport'
+import { insertImageFile } from '../lib/insertImage'
 import type { ArrowHeadType } from '../core/types'
 
 const tools = [
@@ -87,6 +89,7 @@ export default function Toolbar({
   const dragRef = useRef<{ dx: number; dy: number } | null>(null)
   const posRef = useRef(pos)
   posRef.current = pos
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -141,7 +144,7 @@ export default function Toolbar({
           ? { left: pos.x, top: pos.y, position: 'fixed' }
           : { left: isMobile ? '50%' : aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }
       }
-      className={`absolute z-10 flex items-center gap-1 p-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
+      className={`absolute z-10 flex items-center gap-1 p-1 bg-white dark:bg-[#1e1e1e] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
         pos ? '' : '-translate-x-1/2 transition-[left] duration-200'
       } ${pos ? '' : isMobile ? 'top-16 flex-wrap justify-center max-w-[calc(100vw-1rem)]' : 'top-4'}`}
     >
@@ -154,7 +157,7 @@ export default function Toolbar({
           setPos({ x: rect.left, y: rect.top })
           ;(e.target as Element).setPointerCapture?.(e.pointerId)
         }}
-        className="w-6 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-[#f1f0ff] cursor-grab active:cursor-grabbing touch-none"
+        className="w-6 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a] cursor-grab active:cursor-grabbing touch-none"
       >
         <GripVertical size={14} />
       </button>
@@ -165,15 +168,34 @@ export default function Toolbar({
           onClick={() => setAppState({ activeTool: key })}
           className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors ${
             activeTool === key
-              ? 'bg-[#e0dfff] text-[#4a47b1]'
-              : 'text-[#1b1b1f] hover:bg-[#f1f0ff]'
+              ? 'bg-[#e0dfff] text-[#4a47b1] dark:bg-[#3a3a5c] dark:text-[#c9c7ff]'
+              : 'text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a]'
           }`}
         >
           <Icon size={18} strokeWidth={1.8} />
         </button>
       ))}
 
-      <div className="w-px h-6 bg-gray-200 mx-1" />
+      <button
+        title="Insert image"
+        onClick={() => fileInputRef.current?.click()}
+        className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a] transition-colors"
+      >
+        <ImagePlus size={18} strokeWidth={1.8} />
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) insertImageFile(file)
+          e.target.value = ''
+        }}
+      />
+
+      <div className="w-px h-6 bg-gray-200 dark:bg-[#333] mx-1" />
 
       <div className="relative">
         <button
@@ -181,8 +203,8 @@ export default function Toolbar({
           onClick={() => setUmlOpen((v) => !v)}
           className={`h-10 px-2 flex items-center gap-1 rounded-lg transition-colors ${
             umlActive || umlOpen
-              ? 'bg-[#e0dfff] text-[#4a47b1]'
-              : 'text-[#1b1b1f] hover:bg-[#f1f0ff]'
+              ? 'bg-[#e0dfff] text-[#4a47b1] dark:bg-[#3a3a5c] dark:text-[#c9c7ff]'
+              : 'text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a]'
           }`}
         >
           <Box size={18} strokeWidth={1.8} />
@@ -191,7 +213,7 @@ export default function Toolbar({
         {umlOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setUmlOpen(false)} />
-            <div className="absolute top-full mt-1 left-0 z-50 w-56 py-1 bg-white rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.16)]">
+            <div className="absolute top-full mt-1 left-0 z-50 w-56 py-1 bg-white dark:bg-[#1e1e1e] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.16)]">
               <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
                 Nodes
               </div>
@@ -199,21 +221,23 @@ export default function Toolbar({
                 <button
                   key={n.key}
                   onClick={() => pickNode(n.key)}
-                  className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#f1f0ff] ${
-                    activeTool === n.key ? 'text-[#4a47b1] font-medium' : 'text-[#1b1b1f]'
+                  className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a] ${
+                    activeTool === n.key
+                      ? 'text-[#4a47b1] dark:text-[#c9c7ff] font-medium'
+                      : 'text-[#1b1b1f] dark:text-[#e5e5e5]'
                   }`}
                 >
                   {n.label}
                 </button>
               ))}
-              <div className="px-3 py-1 mt-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 border-t border-gray-100">
+              <div className="px-3 py-1 mt-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 border-t border-gray-100 dark:border-[#333]">
                 Relations
               </div>
               {UML_RELATIONS.map((r) => (
                 <button
                   key={r.key}
                   onClick={() => pickRelation(r)}
-                  className="w-full text-left px-3 py-1.5 text-sm text-[#1b1b1f] hover:bg-[#f1f0ff]"
+                  className="w-full text-left px-3 py-1.5 text-sm text-[#1b1b1f] dark:text-[#e5e5e5] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]"
                 >
                   {r.label}
                 </button>
@@ -223,7 +247,7 @@ export default function Toolbar({
         )}
       </div>
 
-      <div className="w-px h-6 bg-gray-200 mx-1" />
+      <div className="w-px h-6 bg-gray-200 dark:bg-[#333] mx-1" />
       <button
         title={
           toolLocked
@@ -232,7 +256,9 @@ export default function Toolbar({
         }
         onClick={() => setAppState({ toolLocked: !toolLocked })}
         className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors ${
-          toolLocked ? 'bg-[#e0dfff] text-[#4a47b1]' : 'text-[#1b1b1f] hover:bg-[#f1f0ff]'
+          toolLocked
+            ? 'bg-[#e0dfff] text-[#4a47b1] dark:bg-[#3a3a5c] dark:text-[#c9c7ff]'
+            : 'text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a]'
         }`}
       >
         {toolLocked ? <Lock size={18} strokeWidth={1.8} /> : <Unlock size={18} strokeWidth={1.8} />}
@@ -240,7 +266,7 @@ export default function Toolbar({
       <button
         title="Fit view to diagrams"
         onClick={() => fitToContent()}
-        className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1b1b1f] hover:bg-[#f1f0ff] transition-colors"
+        className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a] transition-colors"
       >
         <Maximize size={18} strokeWidth={1.8} />
       </button>

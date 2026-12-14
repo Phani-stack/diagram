@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles, X, Sun, Moon } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -20,10 +20,13 @@ import { useAuthStore } from './store/useAuthStore'
 import { useExplorerStore, hydrateFromData, type ExplorerNode } from './store/useExplorerStore'
 import { api } from './lib/api'
 import { useIsMobile } from './hooks/useMediaQuery'
+import { canvasBackground } from './render/theme'
 import type { ExcalidrawDataElement } from './core/types'
 
 export default function App() {
   const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
+  const theme = useAppStore((s) => s.theme)
+  const setAppState = useAppStore((s) => s.setAppState)
   const viewOnly = useAppStore((s) => s.viewOnly)
   const shareToken = useAppStore((s) => s.shareToken)
   const setViewOnly = useAppStore((s) => s.setViewOnly)
@@ -74,6 +77,10 @@ export default function App() {
   useEffect(() => {
     init()
   }, [init])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
 
   // ------------------------------------------------------------------ share link handling
   useEffect(() => {
@@ -147,6 +154,7 @@ export default function App() {
       useAppStore.setState({
         viewBackgroundColor: hydrated.viewBackgroundColor ?? '#ffffff',
         gridEnabled: hydrated.gridEnabled ?? true,
+        ...(hydrated.theme ? { theme: hydrated.theme } : {}),
       })
     }
 
@@ -194,6 +202,7 @@ export default function App() {
         activeFileId: st.activeFileId,
         viewBackgroundColor: useAppStore.getState().viewBackgroundColor,
         gridEnabled: useAppStore.getState().gridEnabled,
+        theme: useAppStore.getState().theme,
       }
       api.saveWorkspace(payload as unknown as Record<string, unknown>).catch(() => {})
     }, 500)
@@ -240,7 +249,10 @@ export default function App() {
   }
 
   return (
-    <div className="w-full h-full flex" style={{ background: viewBackgroundColor }}>
+    <div
+      className={`w-full h-full flex ${theme === 'dark' ? 'dark' : ''}`}
+      style={{ background: canvasBackground(theme, viewBackgroundColor) }}
+    >
       {!viewOnly && !isMobile && <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />}
 
       {isMobile && !viewOnly && (
@@ -295,7 +307,7 @@ export default function App() {
               <button
                 title="Search components (Ctrl+K)"
                 onClick={() => setPaletteOpen(true)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white text-[#1b1b1f] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff]"
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-[#1e1e1e] text-[#1b1b1f] dark:text-[#e5e5e5] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]"
               >
                 <Boxes size={16} />
               </button>
@@ -303,7 +315,9 @@ export default function App() {
                 title="Toggle properties"
                 onClick={() => setPropertiesOpen((v) => !v)}
                 className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
-                  propertiesOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+                  propertiesOpen
+                    ? 'bg-[#6965db] text-white'
+                    : 'bg-white dark:bg-[#1e1e1e] text-[#1b1b1f] dark:text-[#e5e5e5] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]'
                 }`}
               >
                 <SlidersHorizontal size={16} />
@@ -312,10 +326,19 @@ export default function App() {
                 title="AI diagram assistant"
                 onClick={() => setAiOpen((v) => !v)}
                 className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
-                  aiOpen ? 'bg-[#6965db] text-white' : 'bg-white text-[#1b1b1f] hover:bg-[#f1f0ff]'
+                  aiOpen
+                    ? 'bg-[#6965db] text-white'
+                    : 'bg-white dark:bg-[#1e1e1e] text-[#1b1b1f] dark:text-[#e5e5e5] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]'
                 }`}
               >
                 <Sparkles size={16} />
+              </button>
+              <button
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                onClick={() => setAppState({ theme: theme === 'dark' ? 'light' : 'dark' })}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-[#1e1e1e] text-[#1b1b1f] dark:text-[#e5e5e5] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]"
+              >
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </button>
               <ShareButton />
             </>

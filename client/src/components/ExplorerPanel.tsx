@@ -137,7 +137,7 @@ export default function ExplorerPanel({
         <div
           key={n.id}
           data-node-id={n.id}
-          className="flex items-center gap-1.5 pr-1.5 mx-1.5 rounded-md bg-[#eef0ff]"
+          className="flex items-center gap-1.5 pr-1.5 mx-1.5 rounded-md bg-[#eef0ff] dark:bg-[#2a2a3a]"
           style={{ height: ROW_H, paddingLeft: 8 + depth * INDENT }}
         >
           <span className="w-4 h-4 shrink-0" />
@@ -156,7 +156,7 @@ export default function ExplorerPanel({
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
               if (e.key === 'Escape') setRenamingId(null)
             }}
-            className="flex-1 min-w-0 bg-white text-[14px] outline-none border border-[#6965db] rounded px-1.5 py-0.5 shadow-sm"
+            className="flex-1 min-w-0 bg-white dark:bg-[#1e1e1e] dark:text-[#e5e5e5] text-[14px] outline-none border border-[#6965db] rounded px-1.5 py-0.5 shadow-sm"
           />
         </div>
       )
@@ -167,8 +167,8 @@ export default function ExplorerPanel({
         data-node-id={n.id}
         className={`group relative flex items-center gap-1.5 pr-1.5 mx-1.5 rounded-md cursor-pointer select-none text-[14px] transition-colors ${
           isActive
-            ? 'bg-[#eef0ff] text-[#3b3b8f] font-medium'
-            : 'text-[#3b3b3b] hover:bg-[#f2f2f5]'
+            ? 'bg-[#eef0ff] dark:bg-[#2a2a3a] text-[#3b3b8f] dark:text-[#c9c7ff] font-medium'
+            : 'text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]'
         }`}
         style={{ height: ROW_H, paddingLeft: 8 + depth * INDENT }}
         onClick={() => (isFolder ? toggleFolder(n.id) : openFile(n.id))}
@@ -271,25 +271,25 @@ export default function ExplorerPanel({
 
   if (sidebarCollapsed && !forceExpanded) {
     return (
-      <div className="w-12 shrink-0 h-full bg-[#fbfbfc] border-r border-[#ececf0] flex flex-col items-center py-2 gap-1">
+      <div className="w-12 shrink-0 h-full bg-[#fbfbfc] dark:bg-[#161616] border-r border-[#ececf0] dark:border-[#2a2a2a] flex flex-col items-center py-2 gap-1">
         <button
           title="Show explorer"
           onClick={() => setSidebarCollapsed(false)}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] hover:bg-[#f2f2f5]"
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
         >
           <PanelLeftOpen size={17} />
         </button>
         <button
           title="New page"
           onClick={() => createFile(null)}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] hover:bg-[#f2f2f5]"
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
         >
           <FilePlus size={17} />
         </button>
         <button
           title="New folder"
           onClick={() => createFolder(null)}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] hover:bg-[#f2f2f5]"
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
         >
           <FolderPlus size={17} />
         </button>
@@ -297,14 +297,14 @@ export default function ExplorerPanel({
         <button
           title="AI settings"
           onClick={onOpenSettings}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] hover:bg-[#f2f2f5]"
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
         >
           <Settings size={17} />
         </button>
         <button
           title="Log out"
           onClick={logout}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] hover:bg-[#f2f2f5]"
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
         >
           <LogOut size={17} />
         </button>
@@ -314,12 +314,12 @@ export default function ExplorerPanel({
 
   return (
     <div
-      className="relative shrink-0 h-full bg-[#fbfbfc] border-r border-[#ececf0] flex flex-col text-[#3b3b3b]"
+      className="relative shrink-0 h-full bg-[#fbfbfc] dark:bg-[#161616] border-r border-[#ececf0] dark:border-[#2a2a2a] flex flex-col text-[#3b3b3b] dark:text-[#c9c9d1]"
       style={{ width: forceExpanded ? 'min(82vw, 300px)' : width }}
     >
       {/* Header */}
       <div className="flex items-center justify-between pl-3.5 pr-2 h-11 shrink-0">
-        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#8a8a95]">
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#8a8a95] dark:text-[#9a9aa5]">
           Explorer
         </span>
         <div className="flex items-center gap-0.5">
@@ -327,23 +327,23 @@ export default function ExplorerPanel({
             <button
               title="New"
               onClick={() => setMenuOpen((v) => !v)}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-[#3b3b3b] hover:bg-[#f2f2f5]"
+              className="w-7 h-7 flex items-center justify-center rounded-md text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
             >
               <Plus size={16} />
             </button>
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 z-50 w-40 py-1 bg-white rounded-lg shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.14)]">
+                <div className="absolute right-0 top-full mt-1 z-50 w-40 py-1 bg-white dark:bg-[#1e1e1e] rounded-lg shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.14)]">
                   <button
                     onClick={() => createFile(null)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-[#3b3b3b] hover:bg-[#f2f2f5]"
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
                   >
                     <FilePlus size={14} /> New page
                   </button>
                   <button
                     onClick={() => createFolder(null)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-[#3b3b3b] hover:bg-[#f2f2f5]"
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
                   >
                     <FolderPlus size={14} /> New folder
                   </button>
@@ -354,7 +354,7 @@ export default function ExplorerPanel({
           <button
             title="Hide explorer"
             onClick={() => (onMobileClose ? onMobileClose() : setSidebarCollapsed(true))}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-[#3b3b3b] hover:bg-[#f2f2f5]"
+            className="w-7 h-7 flex items-center justify-center rounded-md text-[#3b3b3b] dark:text-[#c9c9d1] hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]"
           >
             <PanelLeftClose size={16} />
           </button>
@@ -363,7 +363,7 @@ export default function ExplorerPanel({
 
       {/* Search */}
       <div className="px-2.5 pb-2 shrink-0">
-        <div className="flex items-center gap-1.5 h-8 px-2 rounded-lg bg-[#f2f2f5] border border-transparent focus-within:border-[#6965db] focus-within:bg-white">
+        <div className="flex items-center gap-1.5 h-8 px-2 rounded-lg bg-[#f2f2f5] dark:bg-[#242424] border border-transparent focus-within:border-[#6965db] focus-within:bg-white dark:focus-within:bg-[#1e1e1e]">
           <Search size={14} className="text-[#9a9aa5] shrink-0" />
           <input
             value={search}
@@ -399,12 +399,12 @@ export default function ExplorerPanel({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-[#ececf0] p-2 shrink-0">
-        <div className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-[#f2f2f5]">
+      <div className="border-t border-[#ececf0] dark:border-[#2a2a2a] p-2 shrink-0">
+        <div className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-[#f2f2f5] dark:hover:bg-[#2a2a2a]">
           <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#6965db] to-[#8b87e8] text-white text-[12px] font-medium flex items-center justify-center shrink-0">
             {(user?.email?.[0] ?? '?').toUpperCase()}
           </div>
-          <span className="flex-1 min-w-0 truncate text-[13px] text-[#3b3b3b]" title={user?.email}>
+          <span className="flex-1 min-w-0 truncate text-[13px] text-[#3b3b3b] dark:text-[#c9c9d1]" title={user?.email}>
             {user?.email ?? 'Signed in'}
           </span>
           <button

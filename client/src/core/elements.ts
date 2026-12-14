@@ -207,6 +207,23 @@ export function classLayout(attributes: string, methods: string, stereotype?: st
   return { lineH, pad, titleH, attrsH, methH, contentH: titleH + attrsH + methH }
 }
 
+export function createImage(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  dataUrl: string
+): ExcalidrawDataElement {
+  return {
+    ...baseElement(x, y, w, h, { backgroundColor: 'transparent' }),
+    type: 'image',
+    fileId: generateId(),
+    scale: 1,
+    rotation: 0,
+    dataUrl,
+  } as ExcalidrawDataElement
+}
+
 export function createClass(
   title: string,
   attributes: string,

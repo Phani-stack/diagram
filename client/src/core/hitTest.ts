@@ -25,6 +25,10 @@ export function hitTestElement(
     )
   }
 
+  if (el.type === 'image') {
+    return dx >= 0 && dx <= b.width && dy >= 0 && dy <= b.height
+  }
+
   if (el.type === 'rectangle' || el.type === 'diamond' || el.type === 'ellipse') {
     if (el.type === 'ellipse') {
       const rx = b.width / 2 || 1

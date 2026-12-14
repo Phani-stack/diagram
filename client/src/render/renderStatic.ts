@@ -3,6 +3,8 @@ import type { ArrowHeadType, ExcalidrawDataElement } from '../core/types'
 import { classLayout, fontStack, measureTextBox, TEXT_FONT } from '../core/elements'
 import { getLinePath } from '../core/linePath'
 import { getDrawable } from './roughCache'
+import { getImage } from './imageCache'
+import { gridColor, themedFill, themedStroke, type Theme } from './theme'
 
 const SELECTION_COLOR = '#6965db'
 const HANDLE_SIZE = 8
@@ -50,7 +52,8 @@ export function renderStatic(
   viewH: number,
   selectedIds: Set<string> = new Set(),
   noCacheIds: Set<string> = new Set(),
-  background?: string
+  background?: string,
+  theme: Theme = 'light'
 ) {
   const canvas = ctx.canvas
   ctx.clearRect(0, 0, canvas.width, canvas.height)
@@ -63,7 +66,7 @@ export function renderStatic(
   ctx.scale(zoom, zoom)
 
   if (gridEnabled) {
-    ctx.strokeStyle = '#e2e8f0'
+    ctx.strokeStyle = gridColor(theme)
     ctx.lineWidth = 1 / zoom
     const step = 20
     const startX = Math.floor(-scrollX / zoom / step) * step
@@ -97,7 +100,7 @@ export function renderStatic(
       }
       const fs = el.fontSize ?? 20
       const lineH = fs * 1.25
-      ctx.fillStyle = el.strokeColor
+      ctx.fillStyle = themedStroke(el.strokeColor, theme)
       const weight = el.bold ? 'bold ' : ''
       const italic = el.italic ? 'italic ' : ''
       ctx.font = `${italic}${weight}${fs}px ${fontStack(el.fontFamily)}`
@@ -115,7 +118,7 @@ export function renderStatic(
           let x0 = tx
           if (el.textAlign === 'center') x0 = tx - w / 2
           else if (el.textAlign === 'right') x0 = tx - w
-          ctx.strokeStyle = el.strokeColor
+          ctx.strokeStyle = themedStroke(el.strokeColor, theme)
           ctx.lineWidth = Math.max(1, fs / 16)
           if (el.underline) {
             ctx.beginPath()
@@ -140,7 +143,7 @@ export function renderStatic(
         ctx.rotate(el.angle)
         ctx.translate(-cx, -cy)
       }
-      drawClassBox(ctx, el)
+      drawClassBox(ctx, el, theme)
     } else if (el.type === 'line' || el.type === 'arrow') {
       ctx.translate(el.x, el.y)
       const pts = el.points ?? []
@@ -166,7 +169,7 @@ export function renderStatic(
         ctx.beginPath()
         ctx.moveTo(path[0].x, path[0].y)
         for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y)
-        ctx.strokeStyle = el.strokeColor
+        ctx.strokeStyle = themedStroke(el.strokeColor, theme)
         ctx.lineWidth = el.strokeWidth || 2
         ctx.lineCap = 'round'
         ctx.lineJoin = 'round'
@@ -181,11 +184,23 @@ export function renderStatic(
         const to = path[path.length - 1]
         const endHead =
           (el as { endArrowhead?: ArrowHeadType | null }).endArrowhead ?? el.arrowHead
-        drawArrowHead(ctx, from, to, endHead, el.strokeColor)
+        drawArrowHead(ctx, from, to, endHead, themedStroke(el.strokeColor, theme))
         const startHead = (el as { startArrowhead?: ArrowHeadType | null }).startArrowhead
         if (startHead) {
-          drawArrowHead(ctx, path[1], path[0], startHead, el.strokeColor)
+          drawArrowHead(ctx, path[1], path[0], startHead, themedStroke(el.strokeColor, theme))
         }
+      }
+    } else if (el.type === 'image') {
+      const img = getImage((el as { dataUrl?: string }).dataUrl ?? '')
+      if (img) {
+        if (el.angle) {
+          const cx = el.x + (el.width || 0) / 2
+          const cy = el.y + (el.height || 0) / 2
+          ctx.translate(cx, cy)
+          ctx.rotate(el.angle)
+          ctx.translate(-cx, -cy)
+        }
+        ctx.drawImage(img, el.x, el.y, el.width || 0, el.height || 0)
       }
     } else {
       ctx.translate(el.x, el.y)
@@ -216,7 +231,7 @@ export function renderStatic(
         ctx.rotate(el.angle)
         ctx.translate(-cx, -cy)
       }
-      const d = getDrawable(el, noCacheIds.has(el.id))
+      const d = getDrawable(el, noCacheIds.has(el.id), theme)
       if (d) rc.draw(d)
     }
     ctx.restore()
@@ -307,13 +322,23 @@ export function renderStatic(
   ctx.restore()
 }
 
-function drawClassBox(ctx: CanvasRenderingContext2D, el: Extract<ExcalidrawDataElement, { type: 'class' }>) {
+function drawClassBox(
+  ctx: CanvasRenderingContext2D,
+  el: Extract<ExcalidrawDataElement, { type: 'class' }>,
+  theme: Theme = 'light'
+) {
   const L = classLayout(el.attributes, el.methods, el.stereotype)
   const isStereotyped = !!el.stereotype
   const w = el.width || 180
   const h = Math.max(el.height || 0, L.contentH)
-  ctx.fillStyle = !el.backgroundColor || el.backgroundColor === 'transparent' ? '#ffffff' : el.backgroundColor
-  ctx.strokeStyle = el.strokeColor
+  const stroke = themedStroke(el.strokeColor, theme)
+  ctx.fillStyle =
+    !el.backgroundColor || el.backgroundColor === 'transparent'
+      ? theme === 'dark'
+        ? '#1e1e1e'
+        : '#ffffff'
+      : themedFill(el.backgroundColor, theme)
+  ctx.strokeStyle = stroke
   ctx.lineWidth = el.strokeWidth
   ctx.fillRect(el.x, el.y, w, h)
   ctx.strokeRect(el.x, el.y, w, h)
@@ -325,7 +350,7 @@ function drawClassBox(ctx: CanvasRenderingContext2D, el: Extract<ExcalidrawDataE
     ctx.lineTo(el.x + w, el.y + L.titleH + L.attrsH)
   }
   ctx.stroke()
-  ctx.fillStyle = el.strokeColor
+  ctx.fillStyle = stroke
   if (isStereotyped) {
     ctx.font = `italic 12px ${TEXT_FONT}`
     ctx.textAlign = 'center'

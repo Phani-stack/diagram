@@ -90,7 +90,7 @@ export default function ComponentPalette({
       onClick={onClose}
     >
       <div
-        className="w-[min(560px,92vw)] max-h-[70vh] bg-white rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.25)] flex flex-col overflow-hidden"
+        className="w-[min(560px,92vw)] max-h-[70vh] bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.25)] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-4 h-12 border-b border-gray-100 shrink-0">
