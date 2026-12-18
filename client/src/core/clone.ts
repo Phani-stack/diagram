@@ -13,12 +13,19 @@ export function cloneElements(
   dy = 0
 ): ExcalidrawDataElement[] {
   const idMap = new Map<string, string>()
+  const groupMap = new Map<string, string>()
   for (const el of els) idMap.set(el.id, generateId())
+  for (const el of els) {
+    for (const groupId of el.groupIds) {
+      if (!groupMap.has(groupId)) groupMap.set(groupId, generateId())
+    }
+  }
 
   return els.map((el) => {
     const clone = {
       ...el,
       id: idMap.get(el.id)!,
+      groupIds: el.groupIds.map((groupId) => groupMap.get(groupId)!),
       x: el.x + dx,
       y: el.y + dy,
       version: el.version + 1,

@@ -10,6 +10,7 @@ import AiPanel from './components/AiPanel'
 import LoginScreen from './components/LoginScreen'
 import AiSettingsModal from './components/AiSettingsModal'
 import ComponentPalette from './components/ComponentPalette'
+import EngineeringBlockPalette from './components/EngineeringBlockPalette'
 import Minimap from './components/Minimap'
 import ShareButton from './components/ShareButton'
 import ShareDialog from './components/ShareDialog'
@@ -38,6 +39,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [explorerOpen, setExplorerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [engineeringPaletteOpen, setEngineeringPaletteOpen] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const isMobile = useIsMobile()
@@ -290,7 +292,12 @@ export default function App() {
         )}
         {!viewOnly && (
           <>
-            <Toolbar aiOpen={aiOpen} aiWidth={aiWidth} isMobile={isMobile} />
+            <Toolbar
+              aiOpen={aiOpen}
+              aiWidth={aiWidth}
+              isMobile={isMobile}
+              onOpenEngineeringBlocks={() => setEngineeringPaletteOpen(true)}
+            />
             <UndoRedo />
             <ZoomControls />
             <PropertiesPanel open={propertiesOpen} onClose={() => setPropertiesOpen(false)} />
@@ -369,6 +376,10 @@ export default function App() {
         {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}
         {shareOpen && <ShareDialog onClose={() => setShareOpen(false)} />}
         <ComponentPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+        <EngineeringBlockPalette
+          open={engineeringPaletteOpen}
+          onClose={() => setEngineeringPaletteOpen(false)}
+        />
       </div>
     </div>
   )

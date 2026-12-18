@@ -17,6 +17,7 @@ import {
   Maximize,
   GripVertical,
   ImagePlus,
+  Cpu,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { fitToContent } from '../lib/viewport'
@@ -65,10 +66,12 @@ export default function Toolbar({
   aiOpen = false,
   aiWidth = 0,
   isMobile = false,
+  onOpenEngineeringBlocks,
 }: {
   aiOpen?: boolean
   aiWidth?: number
   isMobile?: boolean
+  onOpenEngineeringBlocks: () => void
 }) {
   const activeTool = useAppStore((s) => s.activeTool)
   const toolLocked = useAppStore((s) => s.toolLocked)
@@ -194,6 +197,14 @@ export default function Toolbar({
           e.target.value = ''
         }}
       />
+      <button
+        title="Hardware and electronics blocks"
+        aria-label="Open hardware and electronics block library"
+        onClick={onOpenEngineeringBlocks}
+        className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a] transition-colors"
+      >
+        <Cpu size={18} strokeWidth={1.8} />
+      </button>
 
       <div className="w-px h-6 bg-gray-200 dark:bg-[#333] mx-1" />
 

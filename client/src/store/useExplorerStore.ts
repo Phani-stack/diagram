@@ -86,6 +86,16 @@ function sanitizeElement(el: unknown): unknown {
       e.x = e.x + minX
       e.y = e.y + minY
       e.points = e.points.map((p) => ({ x: Number(p?.x || 0) - minX, y: Number(p?.y || 0) - minY }))
+      if (Array.isArray(e.fixedSegments)) {
+        e.fixedSegments = e.fixedSegments.map((segment) => {
+          const fixed = segment as { start?: { x?: number; y?: number }; end?: { x?: number; y?: number } }
+          return {
+            ...fixed,
+            start: { x: Number(fixed.start?.x || 0) - minX, y: Number(fixed.start?.y || 0) - minY },
+            end: { x: Number(fixed.end?.x || 0) - minX, y: Number(fixed.end?.y || 0) - minY },
+          }
+        })
+      }
       e.width = maxX - minX
       e.height = maxY - minY
     }

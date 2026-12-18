@@ -89,6 +89,12 @@ export type ArrowHeadType =
 
 export type ArrowRouting = 'straight' | 'elbow' | 'curved'
 
+export interface FixedSegment {
+  index: number
+  start: Point
+  end: Point
+}
+
 export interface ArrowElement extends ElementBase {
   type: 'arrow'
   points: Point[]
@@ -99,6 +105,10 @@ export interface ArrowElement extends ElementBase {
   arrowHead?: ArrowHeadType
   routing?: ArrowRouting
   bend?: number
+  elbowed?: boolean
+  fixedSegments?: FixedSegment[]
+  startIsSpecial?: boolean
+  endIsSpecial?: boolean
 }
 
 export interface LineElement extends ElementBase {

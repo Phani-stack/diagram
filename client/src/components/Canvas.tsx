@@ -12,6 +12,7 @@ import { getLinePath } from '../core/linePath'
 import { cloneElements } from '../core/clone'
 import { bindArrowEndpoints, bindingPoint, findBinding, updateBoundArrows } from '../core/binding'
 import { createElement, createText, createClass, classLayout, measureTextBox, fontStack } from '../core/elements'
+import { parseClipboardText } from '../lib/clipboard'
 import type { ExcalidrawDataElement, Point } from '../core/types'
 
 const DRAW_TOOLS = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'freedraw'])
@@ -66,6 +67,17 @@ function unionBox(els: ExcalidrawDataElement[]): Box {
     width: Math.max(...bs.map((b) => b.x + b.width)) - x,
     height: Math.max(...bs.map((b) => b.y + b.height)) - y,
   }
+}
+
+function getGroupMemberIds(
+  element: ExcalidrawDataElement,
+  elements: ExcalidrawDataElement[]
+): string[] {
+  const groupIds = new Set(element.groupIds ?? [])
+  if (groupIds.size === 0) return [element.id]
+  return elements
+    .filter((member) => member.groupIds.some((groupId) => groupIds.has(groupId)))
+    .map((member) => member.id)
 }
 
 export default function Canvas() {
@@ -305,16 +317,9 @@ export default function Canvas() {
             navigator.clipboard
               .readText()
               .then((txt) => {
-                try {
-                  const parsed = JSON.parse(txt)
-                  if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].id) {
-                    pasteElements(parsed)
-                  } else {
-                    pasteInternal()
-                  }
-                } catch {
-                  pasteInternal()
-                }
+                const parsed = parseClipboardText(txt)
+                if (parsed) pasteElements(parsed)
+                else pasteInternal()
               })
               .catch(pasteInternal)
           } else {
@@ -599,20 +604,38 @@ export default function Canvas() {
       }
       if (activeTool === 'eraser') {
         pushHistory()
-        updateElement(hit.id, { isDeleted: true, version: hit.version + 1 })
+        const erasedIds = new Set(getGroupMemberIds(hit, elements))
+        setElements(
+          elements.map((el) =>
+            erasedIds.has(el.id)
+              ? { ...el, isDeleted: true, version: el.version + 1, updated: Date.now() }
+              : el
+          )
+        )
         setAppState({ selectedElementIds: {} })
         return
       }
       if (e.shiftKey) {
         const sel = { ...selectedElementIds }
-        if (sel[hit.id]) delete sel[hit.id]
-        else sel[hit.id] = true
+        const memberIds = getGroupMemberIds(hit, elements)
+        const removeGroup = memberIds.every((id) => sel[id])
+        memberIds.forEach((id) => {
+          if (removeGroup) delete sel[id]
+          else sel[id] = true
+        })
         setAppState({ selectedElementIds: sel })
         return
       }
       const alreadySelected = !!selectedElementIds[hit.id]
-      const ids = alreadySelected ? Object.keys(selectedElementIds) : [hit.id]
-      if (!alreadySelected) setAppState({ selectedElementIds: { [hit.id]: true } })
+      const memberIds = getGroupMemberIds(hit, elements)
+      const ids = alreadySelected ? Object.keys(selectedElementIds) : memberIds
+      if (!alreadySelected) {
+        const groupSelection: Record<string, true> = {}
+        memberIds.forEach((id) => {
+          groupSelection[id] = true
+        })
+        setAppState({ selectedElementIds: groupSelection })
+      }
       startMove(ids, p)
       return
     }

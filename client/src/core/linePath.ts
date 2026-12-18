@@ -16,6 +16,7 @@ export function getLinePath(el: ExcalidrawDataElement): Point[] {
   const midX = (a.x + b.x) / 2
 
   if (routing === 'elbow') {
+    if ((el as { elbowed?: boolean }).elbowed) return pts
     const bendX = (el as { bend?: number }).bend ?? midX
     return [a, { x: bendX, y: a.y }, { x: bendX, y: b.y }, b]
   }
