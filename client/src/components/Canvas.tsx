@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { clampZoom } from '../core/math'
 import { renderStatic } from '../render/renderStatic'
+import { themedFill, themedStroke } from '../render/theme'
 import { onImageLoad } from '../render/imageCache'
 import { insertImageFile } from '../lib/insertImage'
 import { hitTestElement } from '../core/hitTest'
@@ -1231,7 +1232,7 @@ export default function Canvas() {
     const box = measureTextBox(editValue || ' ', fs)
     const vx = (editing.x ?? 0) * zoom + scrollX
     const vy = (editing.y ?? 0) * zoom + scrollY
-    const color = currentItemStyle.strokeColor ?? '#1e1e1e'
+    const color = themedStroke(currentItemStyle.strokeColor ?? '#1e1e1e', theme)
     overlay = (
       <textarea
         autoFocus
@@ -1270,7 +1271,7 @@ export default function Canvas() {
     if (editingEl.type === 'text') {
       const fs = editingEl.fontSize ?? 20
       const box = measureTextBox(editValue || ' ', fs)
-      const color = editingEl.strokeColor
+      const color = themedStroke(editingEl.strokeColor, theme)
       overlay = (
         <textarea
           autoFocus
@@ -1338,12 +1339,14 @@ export default function Canvas() {
                 ? `bold ${15 * zoom}px Arial, sans-serif`
                 : `${13 * zoom}px Arial, sans-serif`,
             textAlign: editing.field === 'title' ? 'center' : 'left',
-            color: editingEl.strokeColor,
+            color: themedStroke(editingEl.strokeColor, theme),
             border: '1px dashed #6965db',
             background:
               !editingEl.backgroundColor || editingEl.backgroundColor === 'transparent'
-                ? '#ffffff'
-                : editingEl.backgroundColor,
+                ? theme === 'dark'
+                  ? '#1e1e1e'
+                  : '#ffffff'
+                : themedFill(editingEl.backgroundColor, theme),
             resize: 'none',
             zIndex: 20,
             outline: 'none',
