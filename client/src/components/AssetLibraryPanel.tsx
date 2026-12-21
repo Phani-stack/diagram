@@ -2,7 +2,11 @@ import { useMemo, useRef, useState } from 'react'
 import { Boxes, Image as ImageIcon, Loader2, Search, X } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { insertImageFile } from '../lib/insertImage'
-import { LIBRARY_IMAGES, type LibraryImage } from '../lib/libraryImages'
+import {
+  LIBRARY_IMAGES,
+  matchesLibraryImage,
+  type LibraryImage,
+} from '../lib/libraryImages'
 import type { SceneViewport } from '../lib/placement'
 
 export const ASSET_LIBRARY_WIDTH = 380
@@ -54,18 +58,16 @@ export default function AssetLibraryPanel({
   const [error, setError] = useState('')
   const [loadingImage, setLoadingImage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const normalizedQuery = query.trim().toLowerCase()
-
   const filteredImages = useMemo(
-    () => LIBRARY_IMAGES.filter((image) => image.searchText.includes(normalizedQuery)),
-    [normalizedQuery]
+    () => LIBRARY_IMAGES.filter((image) => matchesLibraryImage(image, query)),
+    [query]
   )
   const filteredDiagrams = useMemo(
     () =>
       LIBRARY_IMAGES.filter(
-        (image) => image.isDiagram && image.searchText.includes(normalizedQuery)
+        (image) => image.isDiagram && matchesLibraryImage(image, query)
       ),
-    [normalizedQuery]
+    [query]
   )
   const displayedImages = tab === 'images' ? filteredImages : filteredDiagrams
 

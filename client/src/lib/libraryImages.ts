@@ -1,9 +1,8 @@
-export interface LibraryImage {
-  name: string
-  url: string
-  searchText: string
-  isDiagram: boolean
-}
+import { isDiagramFilename, searchKeywords } from './libraryImageSearch'
+import type { LibraryImage } from './libraryImageSearch'
+
+export type { LibraryImage } from './libraryImageSearch'
+export { isDiagramFilename, matchesLibraryImage } from './libraryImageSearch'
 
 const imageUrls = import.meta.glob<string>('../../../images/*.png', {
   eager: true,
@@ -13,10 +12,11 @@ const imageUrls = import.meta.glob<string>('../../../images/*.png', {
 
 export const LIBRARY_IMAGES: LibraryImage[] = Object.entries(imageUrls).map(([path, url]) => {
   const name = path.split('/').pop() ?? path
+  const isDiagram = isDiagramFilename(name)
   return {
     name,
     url,
-    searchText: name.replace(/[_-]+/g, ' ').replace(/\.png$/i, '').toLowerCase(),
-    isDiagram: !/_logo\.png$/i.test(name),
+    searchText: `${searchKeywords(name)}${isDiagram ? ' diagram' : ''}`,
+    isDiagram,
   }
 })
