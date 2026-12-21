@@ -22,11 +22,11 @@ describe('engineering block library', () => {
     }
   })
 
-  it('builds each library block from selectable, grouped shapes with connection pins', () => {
+  it('builds each library block from independently selectable shapes', () => {
     for (const block of ENGINEERING_BLOCKS) {
       const elements = buildEngineeringBlock(block, 400, 300)
       const groupIds = new Set(elements.flatMap((element) => element.groupIds))
-      expect(groupIds.size).toBe(1)
+      expect(groupIds.size).toBe(0)
       expect(elements.some((element) => element.type === 'text' && element.text === block.name)).toBe(true)
       expect(elements.some((element) => element.type === 'line' || element.type === 'rectangle')).toBe(true)
     }

@@ -22,6 +22,7 @@ import { api } from './lib/api'
 import { useIsMobile } from './hooks/useMediaQuery'
 import { canvasBackground } from './render/theme'
 import type { ExcalidrawDataElement } from './core/types'
+import { ungroupLegacyLibraryParts } from './lib/legacyLibraryGroups'
 
 export default function App() {
   const viewBackgroundColor = useAppStore((s) => s.viewBackgroundColor)
@@ -103,8 +104,13 @@ export default function App() {
             name: n.name,
             type: n.type === 'folder' ? 'folder' : ('file' as const),
             parentId: n.parentId,
-            elements: Array.isArray(n.elements) ? (n.elements as unknown[]) : undefined,
+            elements: Array.isArray(n.elements)
+              ? ungroupLegacyLibraryParts(n.elements as ExcalidrawDataElement[])
+              : undefined,
           }))
+          const sharedElements = Array.isArray(data.elements)
+            ? ungroupLegacyLibraryParts(data.elements as ExcalidrawDataElement[])
+            : []
           const activeFileId =
             typeof data.activeFileId === 'string' && data.activeFileId
               ? data.activeFileId
@@ -112,7 +118,7 @@ export default function App() {
 
           useExplorerStore.setState({ nodes, activeFileId })
           useSceneStore.setState({
-            elements: (data.elements as ExcalidrawDataElement[]) ?? [],
+            elements: sharedElements,
             history: { past: [], future: [] },
           })
           useAppStore.setState({
@@ -148,7 +154,9 @@ export default function App() {
         hydrated.nodes.find((n) => n.type === 'file')
       if (file) {
         useSceneStore.setState({
-          elements: (file.elements as ExcalidrawDataElement[]) ?? [],
+          elements: ungroupLegacyLibraryParts(
+            Array.isArray(file.elements) ? (file.elements as ExcalidrawDataElement[]) : []
+          ),
           history: { past: [], future: [] },
         })
       }

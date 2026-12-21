@@ -316,7 +316,7 @@ export function buildEngineeringBlock(
   const groupId = generateId()
   const elements: ExcalidrawDataElement[] = []
   const add = (element: ExcalidrawDataElement) => {
-    elements.push({ ...element, groupIds: [groupId] })
+    elements.push({ ...element, groupIds: [] })
   }
 
   const drawPorts = (ports: string[], side: 'input' | 'output') => {

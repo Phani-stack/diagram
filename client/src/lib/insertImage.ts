@@ -1,6 +1,7 @@
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { createImage } from '../core/elements'
+import { placeElementsWithoutOverlap, type SceneViewport } from './placement'
 
 function readAsDataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -21,7 +22,10 @@ function loadSize(dataUrl: string): Promise<{ w: number; h: number }> {
 }
 
 /** Inserts an image file onto the board, centered in the current viewport. */
-export async function insertImageFile(file: File): Promise<void> {
+export async function insertImageFile(
+  file: File,
+  options: { avoidOverlap?: boolean; viewport?: SceneViewport } = {}
+): Promise<void> {
   if (!file.type.startsWith('image/')) return
   const dataUrl = await readAsDataURL(file)
   const { w, h } = await loadSize(dataUrl)
@@ -37,11 +41,20 @@ export async function insertImageFile(file: File): Promise<void> {
   const rect = canvas?.getBoundingClientRect()
   const vw = rect?.width ?? window.innerWidth
   const vh = rect?.height ?? window.innerHeight
-  const cx = (vw / 2 - app.scrollX) / app.zoom
-  const cy = (vh / 2 - app.scrollY) / app.zoom
+  const viewport = options.viewport ?? {
+    x: -app.scrollX / app.zoom,
+    y: -app.scrollY / app.zoom,
+    width: vw / app.zoom,
+    height: vh / app.zoom,
+  }
+  const cx = viewport.x + viewport.width / 2
+  const cy = viewport.y + viewport.height / 2
 
   const el = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl)
+  const inserted = options.avoidOverlap
+    ? placeElementsWithoutOverlap([el], scene.elements, { x: cx, y: cy }, viewport)[0]
+    : el
   scene.pushHistory()
-  scene.setElements([...scene.elements, el])
-  app.setAppState({ activeTool: 'select', selectedElementIds: { [el.id]: true } })
+  scene.setElements([...scene.elements, inserted])
+  app.setAppState({ activeTool: 'select', selectedElementIds: { [inserted.id]: true } })
 }

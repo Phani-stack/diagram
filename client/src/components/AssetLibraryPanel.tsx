@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Boxes, Image as ImageIcon, Loader2, Search, X } from 'lucide-react'
 import { createElement, createText, measureTextBox } from '../core/elements'
-import { generateId } from '../core/types'
 import type { ExcalidrawDataElement } from '../core/types'
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
@@ -11,6 +10,7 @@ import { ENGINEERING_BLOCKS, type EngineeringBlockDef } from '../lib/engineering
 import { buildEngineeringBlock } from '../lib/engineeringBlockElements'
 import { insertImageFile } from '../lib/insertImage'
 import { LIBRARY_IMAGES, type LibraryImage } from '../lib/libraryImages'
+import { placeElementsWithoutOverlap, type SceneViewport } from '../lib/placement'
 
 export const ASSET_LIBRARY_WIDTH = 380
 
@@ -41,26 +41,32 @@ const DIAGRAMS: DiagramEntry[] = [
   })),
 ]
 
-function viewportCenter() {
+function sceneViewport(isMobile: boolean, aiOpen: boolean, aiWidth: number): SceneViewport {
   const app = useAppStore.getState()
   const canvas = document.querySelector('canvas')
   const rect = canvas?.getBoundingClientRect()
   const width = rect?.width ?? window.innerWidth
   const height = rect?.height ?? window.innerHeight
+  const visibleWidth = Math.max(
+    1,
+    width - (isMobile ? 0 : ASSET_LIBRARY_WIDTH + (aiOpen ? aiWidth : 0))
+  )
   return {
-    x: (width / 2 - app.scrollX) / app.zoom,
-    y: (height / 2 - app.scrollY) / app.zoom,
+    x: -app.scrollX / app.zoom,
+    y: -app.scrollY / app.zoom,
+    width: visibleWidth / app.zoom,
+    height: height / app.zoom,
   }
 }
 
-function insertSoftwareDiagram(component: ComponentDef) {
-  const { x: centerX, y: centerY } = viewportCenter()
+function insertSoftwareDiagram(component: ComponentDef, viewport: SceneViewport) {
+  const centerX = viewport.x + viewport.width / 2
+  const centerY = viewport.y + viewport.height / 2
   const nameBox = measureTextBox(component.name, 14)
   const width = Math.max(180, nameBox.width + 32)
   const height = 132
   const x = centerX - width / 2
   const y = centerY - height / 2
-  const groupId = generateId()
   const card = createElement('rectangle', x, y, width, height, {
     backgroundColor: '#ffffff',
     strokeColor: '#d0d0d0',
@@ -77,35 +83,33 @@ function insertSoftwareDiagram(component: ComponentDef) {
     width: nameBox.width,
     height: nameBox.height,
   }
-  const elements = [card, ...glyph, nameElement].map((element) => ({
-    ...element,
-    groupIds: [groupId],
-  }))
-  selectInsertedElements(elements)
+  selectInsertedElements([card, ...glyph, nameElement], viewport)
 }
 
-function insertHardwareDiagram(block: EngineeringBlockDef) {
-  const { x, y } = viewportCenter()
-  selectInsertedElements(buildEngineeringBlock(block, x, y))
+function insertHardwareDiagram(block: EngineeringBlockDef, viewport: SceneViewport) {
+  const x = viewport.x + viewport.width / 2
+  const y = viewport.y + viewport.height / 2
+  selectInsertedElements(buildEngineeringBlock(block, x, y), viewport)
 }
 
-function selectInsertedElements(elements: ExcalidrawDataElement[]) {
+function selectInsertedElements(elements: ExcalidrawDataElement[], viewport: SceneViewport) {
   const scene = useSceneStore.getState()
+  const center = { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 }
+  const placed = placeElementsWithoutOverlap(elements, scene.elements, center, viewport)
   scene.pushHistory()
-  scene.setElements([...useSceneStore.getState().elements, ...elements])
-  const selectedElementIds: Record<string, true> = {}
-  elements.forEach((element) => {
-    selectedElementIds[element.id] = true
-  })
-  useAppStore.getState().setAppState({ activeTool: 'select', selectedElementIds })
+  scene.setElements([...useSceneStore.getState().elements, ...placed])
+  useAppStore.getState().setAppState({ activeTool: 'select', selectedElementIds: {} })
 }
 
-async function insertOnlineImage(image: LibraryImage) {
+async function insertOnlineImage(image: LibraryImage, viewport: SceneViewport) {
   const response = await fetch(image.url, { mode: 'cors' })
   if (!response.ok) throw new Error(`Image download failed (${response.status})`)
   const blob = await response.blob()
   if (!blob.type.startsWith('image/')) throw new Error('The image service returned a non-image file')
-  await insertImageFile(new File([blob], `${image.name}.png`, { type: blob.type }))
+  await insertImageFile(new File([blob], `${image.name}.png`, { type: blob.type }), {
+    avoidOverlap: true,
+    viewport,
+  })
 }
 
 export default function AssetLibraryPanel({
@@ -148,7 +152,7 @@ export default function AssetLibraryPanel({
     setError('')
     setLoadingImage(image.name)
     try {
-      await insertOnlineImage(image)
+      await insertOnlineImage(image, sceneViewport(isMobile, aiOpen, aiWidth))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The image could not be inserted.')
     } finally {
@@ -297,8 +301,9 @@ export default function AssetLibraryPanel({
               <button
                 key={`${diagram.kind}-${diagram.name}-${diagram.category}`}
                 onClick={() => {
-                  if (diagram.kind === 'software') insertSoftwareDiagram(diagram.value)
-                  else insertHardwareDiagram(diagram.value)
+                  const viewport = sceneViewport(isMobile, aiOpen, aiWidth)
+                  if (diagram.kind === 'software') insertSoftwareDiagram(diagram.value, viewport)
+                  else insertHardwareDiagram(diagram.value, viewport)
                 }}
                 className="group min-h-24 rounded-xl border border-gray-200 p-2.5 text-left transition hover:border-[#6965db] hover:bg-[#f8f7ff] dark:border-[#3a3a3a] dark:hover:border-[#6965db] dark:hover:bg-[#29283a]"
               >
