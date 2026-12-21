@@ -75,11 +75,15 @@ function matchesToken(queryToken: string, word: string): boolean {
   return editDistanceAtMost(queryToken, word, queryToken.length >= 7 ? 2 : 1)
 }
 
-export function matchesLibraryImage(image: LibraryImage, query: string): boolean {
+export function matchesLibraryText(searchText: string, query: string): boolean {
   const queryTokens = normalizeText(query).split(' ').filter(Boolean)
   if (queryTokens.length === 0) return true
-  const words = image.searchText.split(' ')
+  const words = searchText.split(' ')
   return queryTokens.every((queryToken) => words.some((word) => matchesToken(queryToken, word)))
+}
+
+export function matchesLibraryImage(image: LibraryImage, query: string): boolean {
+  return matchesLibraryText(image.searchText, query)
 }
 
 export function isDiagramFilename(name: string): boolean {

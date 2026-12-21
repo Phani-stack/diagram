@@ -1,15 +1,74 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Boxes, Image as ImageIcon, Loader2, Search, X } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
+import { useSceneStore } from '../store/useSceneStore'
+import { buildEngineeringBlock } from '../lib/engineeringBlockElements'
+import { ENGINEERING_BLOCKS, type EngineeringBlockDef } from '../lib/engineeringBlocks'
 import { insertImageFile } from '../lib/insertImage'
 import {
   LIBRARY_IMAGES,
   matchesLibraryImage,
   type LibraryImage,
 } from '../lib/libraryImages'
-import type { SceneViewport } from '../lib/placement'
+import { matchesLibraryText, searchKeywords } from '../lib/libraryImageSearch'
+import { placeElementsWithoutOverlap, type SceneViewport } from '../lib/placement'
+import { elementBox, renderStatic } from '../render/renderStatic'
 
 export const ASSET_LIBRARY_WIDTH = 380
+
+const DIAGRAMS = ENGINEERING_BLOCKS.map((block) => ({
+  block,
+  searchText: searchKeywords(
+    [
+      block.name,
+      block.category,
+      block.symbol,
+      ...block.inputs,
+      ...block.outputs,
+    ].join(' ')
+  ),
+}))
+
+function DiagramThumbnail({ block, theme }: { block: EngineeringBlockDef; theme: 'light' | 'dark' }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context) return
+
+    const width = canvas.width
+    const height = canvas.height
+    const elements = buildEngineeringBlock(block, width / 2, height / 2)
+    const bounds = elements.map(elementBox)
+    const minX = Math.min(...bounds.map((box) => box.x))
+    const minY = Math.min(...bounds.map((box) => box.y))
+    const maxX = Math.max(...bounds.map((box) => box.x + box.width))
+    const maxY = Math.max(...bounds.map((box) => box.y + box.height))
+    const contentWidth = Math.max(1, maxX - minX)
+    const contentHeight = Math.max(1, maxY - minY)
+    const scale = Math.min((width - 12) / contentWidth, (height - 12) / contentHeight)
+    const scrollX = (width - contentWidth * scale) / 2 - minX * scale
+    const scrollY = (height - contentHeight * scale) / 2 - minY * scale
+
+    renderStatic(
+      context,
+      elements,
+      scrollX,
+      scrollY,
+      scale,
+      false,
+      width,
+      height,
+      new Set(),
+      new Set(),
+      theme === 'dark' ? '#262626' : '#f8f9fa',
+      theme
+    )
+  }, [block, theme])
+
+  return <canvas ref={canvasRef} width={160} height={92} className="block h-full w-full" />
+}
 
 function sceneViewport(isMobile: boolean, aiOpen: boolean, aiWidth: number): SceneViewport {
   const app = useAppStore.getState()
@@ -40,6 +99,16 @@ async function insertPngAsset(image: LibraryImage, viewport: SceneViewport) {
   })
 }
 
+function insertDiagram(block: EngineeringBlockDef, viewport: SceneViewport) {
+  const center = { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 }
+  const elements = buildEngineeringBlock(block, center.x, center.y)
+  const scene = useSceneStore.getState()
+  const placed = placeElementsWithoutOverlap(elements, scene.elements, center, viewport)
+  scene.pushHistory()
+  scene.setElements([...useSceneStore.getState().elements, ...placed])
+  useAppStore.getState().setAppState({ activeTool: 'select', selectedElementIds: {} })
+}
+
 export default function AssetLibraryPanel({
   open,
   onClose,
@@ -58,18 +127,19 @@ export default function AssetLibraryPanel({
   const [error, setError] = useState('')
   const [loadingImage, setLoadingImage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const theme = useAppStore((state) => state.theme)
   const filteredImages = useMemo(
-    () => LIBRARY_IMAGES.filter((image) => matchesLibraryImage(image, query)),
+    () =>
+      LIBRARY_IMAGES.filter(
+        (image) => !image.isDiagram && matchesLibraryImage(image, query)
+      ),
     [query]
   )
   const filteredDiagrams = useMemo(
     () =>
-      LIBRARY_IMAGES.filter(
-        (image) => image.isDiagram && matchesLibraryImage(image, query)
-      ),
+      DIAGRAMS.filter((diagram) => matchesLibraryText(diagram.searchText, query)),
     [query]
   )
-  const displayedImages = tab === 'images' ? filteredImages : filteredDiagrams
 
   if (!open) return null
 
@@ -183,13 +253,13 @@ export default function AssetLibraryPanel({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {displayedImages.length === 0 ? (
+        {tab === 'images' && filteredImages.length === 0 ? (
           <p className="py-8 text-center text-sm text-gray-400">
-            No {tab} match “{query}”.
+            No images match “{query}”.
           </p>
-        ) : (
+        ) : tab === 'images' ? (
           <div className="grid grid-cols-2 gap-2">
-            {displayedImages.map((image) => (
+            {filteredImages.map((image) => (
               <button
                 key={image.name}
                 onClick={() => void onInsertImage(image)}
@@ -208,6 +278,23 @@ export default function AssetLibraryPanel({
                     <Loader2 size={18} className="animate-spin text-[#6965db]" />
                   </span>
                 )}
+              </button>
+            ))}
+          </div>
+        ) : filteredDiagrams.length === 0 ? (
+          <p className="py-8 text-center text-sm text-gray-400">
+            No diagrams match “{query}”.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {filteredDiagrams.map(({ block }) => (
+              <button
+                key={`${block.category}-${block.name}`}
+                onClick={() => insertDiagram(block, sceneViewport(isMobile, aiOpen, aiWidth))}
+                aria-label="Add diagram to canvas"
+                className="overflow-hidden rounded-lg bg-gray-100 transition hover:ring-2 hover:ring-[#6965db] dark:bg-[#2a2a2a]"
+              >
+                <DiagramThumbnail block={block} theme={theme} />
               </button>
             ))}
           </div>
