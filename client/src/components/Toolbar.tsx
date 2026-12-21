@@ -18,7 +18,7 @@ import {
   Maximize,
   GripVertical,
   ImagePlus,
-  Cpu,
+  Boxes,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { fitToContent } from '../lib/viewport'
@@ -67,13 +67,17 @@ const UML_RELATIONS: {
 export default function Toolbar({
   aiOpen = false,
   aiWidth = 0,
+  libraryOpen = false,
+  libraryWidth = 380,
   isMobile = false,
-  onOpenEngineeringBlocks,
+  onOpenLibrary,
 }: {
   aiOpen?: boolean
   aiWidth?: number
+  libraryOpen?: boolean
+  libraryWidth?: number
   isMobile?: boolean
-  onOpenEngineeringBlocks: () => void
+  onOpenLibrary: () => void
 }) {
   const activeTool = useAppStore((s) => s.activeTool)
   const toolLocked = useAppStore((s) => s.toolLocked)
@@ -147,7 +151,11 @@ export default function Toolbar({
       style={
         pos
           ? { left: pos.x, top: pos.y, position: 'fixed' }
-          : { left: isMobile ? '50%' : aiOpen ? `calc(50% - ${aiWidth / 2}px)` : '50%' }
+          : {
+              left: isMobile
+                ? '50%'
+                : `calc(50% - ${(aiOpen ? aiWidth : 0) / 2 + (libraryOpen ? libraryWidth : 0) / 2}px)`,
+            }
       }
       className={`absolute z-10 flex items-center gap-1 p-1 bg-white dark:bg-[#1e1e1e] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
         pos ? '' : '-translate-x-1/2 transition-[left] duration-200'
@@ -200,12 +208,12 @@ export default function Toolbar({
         }}
       />
       <button
-        title="Hardware and electronics blocks"
-        aria-label="Open hardware and electronics block library"
-        onClick={onOpenEngineeringBlocks}
+        title="Open image and diagram library"
+        aria-label="Open image and diagram library"
+        onClick={onOpenLibrary}
         className="w-10 h-10 flex items-center justify-center rounded-lg text-[#1b1b1f] hover:bg-[#f1f0ff] dark:text-[#e5e5e5] dark:hover:bg-[#2a2a2a] transition-colors"
       >
-        <Cpu size={18} strokeWidth={1.8} />
+        <Boxes size={18} strokeWidth={1.8} />
       </button>
 
       <div className="w-px h-6 bg-gray-200 dark:bg-[#333] mx-1" />

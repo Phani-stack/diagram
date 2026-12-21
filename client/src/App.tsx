@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Boxes, Menu, SlidersHorizontal, Sparkles, X, Sun, Moon } from 'lucide-react'
+import { Loader2, Menu, SlidersHorizontal, Sparkles, X, Sun, Moon } from 'lucide-react'
 import Canvas from './components/Canvas'
 import Toolbar from './components/Toolbar'
 import UndoRedo from './components/UndoRedo'
@@ -9,8 +9,7 @@ import ExplorerPanel from './components/ExplorerPanel'
 import AiPanel from './components/AiPanel'
 import LoginScreen from './components/LoginScreen'
 import AiSettingsModal from './components/AiSettingsModal'
-import ComponentPalette from './components/ComponentPalette'
-import EngineeringBlockPalette from './components/EngineeringBlockPalette'
+import AssetLibraryPanel, { ASSET_LIBRARY_WIDTH } from './components/AssetLibraryPanel'
 import Minimap from './components/Minimap'
 import ShareButton from './components/ShareButton'
 import ShareDialog from './components/ShareDialog'
@@ -38,8 +37,7 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [explorerOpen, setExplorerOpen] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
-  const [engineeringPaletteOpen, setEngineeringPaletteOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const isMobile = useIsMobile()
@@ -57,12 +55,13 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setPaletteOpen((v) => !v)
+        if (isMobile) setAiOpen(false)
+        setLibraryOpen((v) => !v)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [isMobile])
   const [aiWidth, setAiWidth] = useState(() => {
     const saved = Number(sessionStorage.getItem('excalidraw-ai-width'))
     return saved >= 300 && saved <= 640 ? saved : 380
@@ -295,8 +294,12 @@ export default function App() {
             <Toolbar
               aiOpen={aiOpen}
               aiWidth={aiWidth}
+              libraryOpen={libraryOpen}
               isMobile={isMobile}
-              onOpenEngineeringBlocks={() => setEngineeringPaletteOpen(true)}
+              onOpenLibrary={() => {
+                if (isMobile) setAiOpen(false)
+                setLibraryOpen((open) => !open)
+              }}
             />
             <UndoRedo />
             <ZoomControls />
@@ -307,17 +310,14 @@ export default function App() {
 
         <div
           className="absolute top-4 z-20 flex items-center gap-2 transition-[right] duration-200"
-          style={{ right: isMobile ? 16 : aiOpen ? aiWidth + 16 : 16 }}
+          style={{
+            right: isMobile
+              ? 16
+              : (aiOpen ? aiWidth : 0) + (libraryOpen ? ASSET_LIBRARY_WIDTH : 0) + 16,
+          }}
         >
           {!viewOnly && (
             <>
-              <button
-                title="Search components (Ctrl+K)"
-                onClick={() => setPaletteOpen(true)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-[#1e1e1e] text-[#1b1b1f] dark:text-[#e5e5e5] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] hover:bg-[#f1f0ff] dark:hover:bg-[#2a2a2a]"
-              >
-                <Boxes size={16} />
-              </button>
               <button
                 title="Toggle properties"
                 onClick={() => setPropertiesOpen((v) => !v)}
@@ -331,7 +331,10 @@ export default function App() {
               </button>
               <button
                 title="AI diagram assistant"
-                onClick={() => setAiOpen((v) => !v)}
+                onClick={() => {
+                  if (isMobile) setLibraryOpen(false)
+                  setAiOpen((v) => !v)
+                }}
                 className={`w-9 h-9 flex items-center justify-center rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.12)] ${
                   aiOpen
                     ? 'bg-[#6965db] text-white'
@@ -375,10 +378,12 @@ export default function App() {
 
         {settingsOpen && <AiSettingsModal onClose={() => setSettingsOpen(false)} />}
         {shareOpen && <ShareDialog onClose={() => setShareOpen(false)} />}
-        <ComponentPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-        <EngineeringBlockPalette
-          open={engineeringPaletteOpen}
-          onClose={() => setEngineeringPaletteOpen(false)}
+        <AssetLibraryPanel
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          isMobile={isMobile}
+          aiOpen={aiOpen}
+          aiWidth={aiWidth}
         />
       </div>
     </div>
