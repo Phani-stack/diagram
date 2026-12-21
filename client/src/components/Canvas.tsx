@@ -15,7 +15,7 @@ import { createElement, createText, createClass, classLayout, measureTextBox, fo
 import { parseClipboardText } from '../lib/clipboard'
 import type { ExcalidrawDataElement, Point } from '../core/types'
 
-const DRAW_TOOLS = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'freedraw'])
+const DRAW_TOOLS = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'freedraw', 'curve'])
 const UML_NODE_TOOLS = new Set(['class', 'abstract', 'interface', 'enum', 'package', 'note'])
 
 let clipboardBuffer: ExcalidrawDataElement[] = []
@@ -684,7 +684,7 @@ export default function Canvas() {
         )
       } else {
         setDraft(
-          createElement(activeTool, p.x, p.y, 0, 0, {
+          createElement(activeTool === 'curve' ? 'freedraw' : activeTool, p.x, p.y, 0, 0, {
             strokeColor: currentItemStyle.strokeColor,
             backgroundColor: currentItemStyle.backgroundColor,
             strokeStyle: currentItemStyle.strokeStyle,

@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Slash,
   Pencil,
+  Spline,
   Type,
   Eraser,
   Box,
@@ -33,6 +34,7 @@ const tools = [
   { key: 'arrow', label: 'Arrow — A / 5', Icon: ArrowUpRight },
   { key: 'line', label: 'Line — L / 6', Icon: Slash },
   { key: 'freedraw', label: 'Draw — P / 7', Icon: Pencil },
+  { key: 'curve', label: 'Curve — smooth freehand path', Icon: Spline },
   { key: 'text', label: 'Text — T / 8', Icon: Type },
   { key: 'eraser', label: 'Eraser — E / 0', Icon: Eraser },
 ]
