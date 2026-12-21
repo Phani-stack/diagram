@@ -1,6 +1,15 @@
 export type Theme = 'light' | 'dark'
 
-const DARK_STROKES = new Set(['#1e1e1e', '#000000', '#1b1b1f', '#111827', 'black'])
+const DARK_STROKES = new Set([
+  '#1e1e1e',
+  '#000000',
+  '#1b1b1f',
+  '#111827',
+  '#212529',
+  '#343a40',
+  '#495057',
+  'black',
+])
 const LIGHT_FILLS = new Set(['#ffffff', 'white'])
 
 /** Maps a stroke color to a theme-appropriate one (dark strokes become light). */
