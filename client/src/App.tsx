@@ -41,6 +41,12 @@ export default function App() {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [workspaceRetry, setWorkspaceRetry] = useState(0)
+  const [loadedWorkspaceKey, setLoadedWorkspaceKey] = useState('')
+  const [workspaceLoadError, setWorkspaceLoadError] = useState<string | null>(null)
+  const [workspaceSaveError, setWorkspaceSaveError] = useState<string | null>(null)
+  const workspaceKey = userId == null ? '' : `${userId}:${workspaceRetry}`
+  const workspaceReady = !!userId && loadedWorkspaceKey === workspaceKey
   const isMobile = useIsMobile()
   const selectedElementIds = useAppStore((s) => s.selectedElementIds)
   const prevSelectedCount = useRef(0)
@@ -171,24 +177,38 @@ export default function App() {
     if (!userId && !shareToken) {
       useExplorerStore.setState({ nodes: [], activeFileId: '' })
       useSceneStore.setState({ elements: [], history: { past: [], future: [] } })
+      setWorkspaceLoadError(null)
       return
     }
 
-    // The backend is the single source of truth (per account).
-    if (!shareToken) {
-      ;(async () => {
-        let hydrated: ReturnType<typeof hydrateFromData>
-        try {
-          const { data } = await api.getWorkspace()
-          hydrated = hydrateFromData(data && Object.keys(data).length > 0 ? data : null)
-        } catch {
-          hydrated = hydrateFromData(null)
-        }
-        if (!cancelled) applyHydrated(hydrated)
-      })()
-    }
+    if (shareToken) return
 
+    setWorkspaceLoadError(null)
+    setWorkspaceSaveError(null)
+    ;(async () => {
+      try {
+        const { data } = await api.getWorkspace()
+        if (cancelled) return
+        const hydrated = hydrateFromData(data && Object.keys(data).length > 0 ? data : null)
+        applyHydrated(hydrated)
+        setLoadedWorkspaceKey(workspaceKey)
+      } catch (reason) {
+        if (!cancelled) {
+          setWorkspaceLoadError(
+            reason instanceof Error ? reason.message : 'Your saved workspace could not be loaded.'
+          )
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [userId, shareToken, workspaceRetry])
+
+  useEffect(() => {
+    if (!userId || shareToken || viewOnly || !workspaceReady) return
     let dirty = false
+    let saving = false
     const mark = () => {
       dirty = true
     }
@@ -198,8 +218,9 @@ export default function App() {
       useAppStore.subscribe(mark),
     ]
     const timer = setInterval(() => {
-      if (!dirty || viewOnly) return
+      if (!dirty || saving) return
       dirty = false
+      saving = true
       const st = useExplorerStore.getState()
       const nodes = st.nodes.map((n) =>
         n.id === st.activeFileId && n.type === 'file'
@@ -213,14 +234,24 @@ export default function App() {
         gridEnabled: useAppStore.getState().gridEnabled,
         theme: useAppStore.getState().theme,
       }
-      api.saveWorkspace(payload as unknown as Record<string, unknown>).catch(() => {})
+      api
+        .saveWorkspace(payload as unknown as Record<string, unknown>)
+        .then(() => setWorkspaceSaveError(null))
+        .catch((reason: unknown) => {
+          dirty = true
+          setWorkspaceSaveError(
+            reason instanceof Error ? reason.message : 'Your changes could not be saved.'
+          )
+        })
+        .finally(() => {
+          saving = false
+        })
     }, 500)
     return () => {
-      cancelled = true
       unsubs.forEach((u) => u())
       clearInterval(timer)
     }
-  }, [userId, shareToken, viewOnly])
+  }, [userId, shareToken, viewOnly, workspaceReady])
 
   useEffect(() => {
     let cancelled = false
@@ -257,11 +288,47 @@ export default function App() {
     return <LoginScreen />
   }
 
+  if (token && userId && !shareToken && !workspaceReady) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#f5f5f4] p-6 dark:bg-[#121212]">
+        <div className="max-w-md text-center">
+          {workspaceLoadError ? (
+            <>
+              <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+                Your saved workspace could not be loaded. It has not been replaced with a blank
+                workspace. {workspaceLoadError}
+              </p>
+              <button
+                onClick={() => {
+                  setWorkspaceLoadError(null)
+                  setWorkspaceRetry((attempt) => attempt + 1)
+                }}
+                className="rounded-lg bg-[#6965db] px-4 py-2 text-sm font-medium text-white hover:bg-[#5a56c7]"
+              >
+                Retry loading
+              </button>
+            </>
+          ) : (
+            <Loader2 size={22} className="mx-auto animate-spin text-[#6965db]" />
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className={`w-full h-full flex ${theme === 'dark' ? 'dark' : ''}`}
       style={{ background: canvasBackground(theme, viewBackgroundColor) }}
     >
+      {workspaceSaveError && (
+        <div
+          role="alert"
+          className="fixed left-1/2 top-3 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 shadow dark:bg-red-950/80 dark:text-red-200"
+        >
+          Autosave failed; changes may be lost if you leave or refresh. {workspaceSaveError}
+        </div>
+      )}
       {!viewOnly && !isMobile && <ExplorerPanel onOpenSettings={() => setSettingsOpen(true)} />}
 
       {isMobile && !viewOnly && (
