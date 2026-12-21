@@ -1,45 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { Boxes, Image as ImageIcon, Loader2, Search, X } from 'lucide-react'
-import { createElement, createText, measureTextBox } from '../core/elements'
-import type { ExcalidrawDataElement } from '../core/types'
 import { useAppStore } from '../store/useAppStore'
-import { useSceneStore } from '../store/useSceneStore'
-import { COMPONENTS, componentIcon, type ComponentDef } from '../lib/components'
-import { buildGlyph } from '../lib/glyphs'
-import { ENGINEERING_BLOCKS, type EngineeringBlockDef } from '../lib/engineeringBlocks'
-import { buildEngineeringBlock } from '../lib/engineeringBlockElements'
 import { insertImageFile } from '../lib/insertImage'
 import { LIBRARY_IMAGES, type LibraryImage } from '../lib/libraryImages'
-import { placeElementsWithoutOverlap, type SceneViewport } from '../lib/placement'
+import type { SceneViewport } from '../lib/placement'
 
 export const ASSET_LIBRARY_WIDTH = 380
-
-type DiagramEntry =
-  | { kind: 'software'; name: string; category: string; searchText: string; value: ComponentDef }
-  | { kind: 'hardware'; name: string; category: string; searchText: string; value: EngineeringBlockDef }
-
-const DIAGRAMS: DiagramEntry[] = [
-  ...COMPONENTS.map((value) => ({
-    kind: 'software' as const,
-    name: value.name,
-    category: value.category,
-    searchText: `${value.name} ${value.category}`,
-    value,
-  })),
-  ...ENGINEERING_BLOCKS.map((value) => ({
-    kind: 'hardware' as const,
-    name: value.name,
-    category: value.category,
-    searchText: [
-      value.name,
-      value.category,
-      value.symbol,
-      ...value.inputs,
-      ...value.outputs,
-    ].join(' '),
-    value,
-  })),
-]
 
 function sceneViewport(isMobile: boolean, aiOpen: boolean, aiWidth: number): SceneViewport {
   const app = useAppStore.getState()
@@ -59,53 +25,11 @@ function sceneViewport(isMobile: boolean, aiOpen: boolean, aiWidth: number): Sce
   }
 }
 
-function insertSoftwareDiagram(component: ComponentDef, viewport: SceneViewport) {
-  const centerX = viewport.x + viewport.width / 2
-  const centerY = viewport.y + viewport.height / 2
-  const nameBox = measureTextBox(component.name, 14)
-  const width = Math.max(180, nameBox.width + 32)
-  const height = 132
-  const x = centerX - width / 2
-  const y = centerY - height / 2
-  const card = createElement('rectangle', x, y, width, height, {
-    backgroundColor: '#ffffff',
-    strokeColor: '#d0d0d0',
-    strokeWidth: 1,
-    fillStyle: 'solid',
-    roughness: 0,
-  })
-  const glyph = buildGlyph(component.category, x, y + 8, width, 92, component.color)
-  const nameElement = {
-    ...createText(x + (width - nameBox.width) / 2, y + 104, component.name, {
-      strokeColor: '#1e1e1e',
-      fontSize: 14,
-    }),
-    width: nameBox.width,
-    height: nameBox.height,
-  }
-  selectInsertedElements([card, ...glyph, nameElement], viewport)
-}
-
-function insertHardwareDiagram(block: EngineeringBlockDef, viewport: SceneViewport) {
-  const x = viewport.x + viewport.width / 2
-  const y = viewport.y + viewport.height / 2
-  selectInsertedElements(buildEngineeringBlock(block, x, y), viewport)
-}
-
-function selectInsertedElements(elements: ExcalidrawDataElement[], viewport: SceneViewport) {
-  const scene = useSceneStore.getState()
-  const center = { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 }
-  const placed = placeElementsWithoutOverlap(elements, scene.elements, center, viewport)
-  scene.pushHistory()
-  scene.setElements([...useSceneStore.getState().elements, ...placed])
-  useAppStore.getState().setAppState({ activeTool: 'select', selectedElementIds: {} })
-}
-
-async function insertOnlineImage(image: LibraryImage, viewport: SceneViewport) {
+async function insertPngAsset(image: LibraryImage, viewport: SceneViewport) {
   const response = await fetch(image.url, { mode: 'cors' })
-  if (!response.ok) throw new Error(`Image download failed (${response.status})`)
+  if (!response.ok) throw new Error(`PNG load failed (${response.status})`)
   const blob = await response.blob()
-  if (!blob.type.startsWith('image/')) throw new Error('The image service returned a non-image file')
+  if (blob.type !== 'image/png') throw new Error('The local asset is not a PNG image')
   await insertImageFile(new File([blob], `${image.name}.png`, { type: blob.type }), {
     avoidOverlap: true,
     viewport,
@@ -133,26 +57,25 @@ export default function AssetLibraryPanel({
   const normalizedQuery = query.trim().toLowerCase()
 
   const filteredImages = useMemo(
-    () =>
-      LIBRARY_IMAGES.filter((image) =>
-        `${image.name} ${image.category} ${image.tags.join(' ')}`
-          .toLowerCase()
-          .includes(normalizedQuery)
-      ),
+    () => LIBRARY_IMAGES.filter((image) => image.searchText.includes(normalizedQuery)),
     [normalizedQuery]
   )
   const filteredDiagrams = useMemo(
-    () => DIAGRAMS.filter((diagram) => diagram.searchText.toLowerCase().includes(normalizedQuery)),
+    () =>
+      LIBRARY_IMAGES.filter(
+        (image) => image.isDiagram && image.searchText.includes(normalizedQuery)
+      ),
     [normalizedQuery]
   )
+  const displayedImages = tab === 'images' ? filteredImages : filteredDiagrams
 
   if (!open) return null
 
   const onInsertImage = async (image: LibraryImage) => {
     setError('')
-    setLoadingImage(image.name)
+    setLoadingImage(image.url)
     try {
-      await insertOnlineImage(image, sceneViewport(isMobile, aiOpen, aiWidth))
+      await insertPngAsset(image, sceneViewport(isMobile, aiOpen, aiWidth))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The image could not be inserted.')
     } finally {
@@ -258,73 +181,31 @@ export default function AssetLibraryPanel({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {tab === 'images' ? (
-          filteredImages.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-400">No images match “{query}”.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {filteredImages.map((image) => (
-                <button
-                  key={image.name}
-                  onClick={() => void onInsertImage(image)}
-                  disabled={loadingImage !== null}
-                  className="overflow-hidden rounded-xl border border-gray-200 text-left transition hover:border-[#6965db] hover:shadow-sm disabled:opacity-60 dark:border-[#3a3a3a]"
-                >
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    loading="lazy"
-                    className="h-24 w-full bg-gray-100 object-cover dark:bg-[#2a2a2a]"
-                  />
-                  <span className="block truncate px-2 pt-2 text-xs font-medium text-[#1b1b1f] dark:text-[#e5e5e5]">
-                    {loadingImage === image.name ? (
-                      <span className="flex items-center gap-1">
-                        <Loader2 size={12} className="animate-spin" />
-                        Loading…
-                      </span>
-                    ) : (
-                      image.name
-                    )}
-                  </span>
-                  <span className="block px-2 pb-2 pt-0.5 text-[10px] text-gray-500">
-                    {image.category} · PNG
-                  </span>
-                </button>
-              ))}
-            </div>
-          )
-        ) : filteredDiagrams.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-400">No diagrams match “{query}”.</p>
+        {displayedImages.length === 0 ? (
+          <p className="py-8 text-center text-sm text-gray-400">
+            No {tab} match “{query}”.
+          </p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            {filteredDiagrams.map((diagram) => (
+            {displayedImages.map((image) => (
               <button
-                key={`${diagram.kind}-${diagram.name}-${diagram.category}`}
-                onClick={() => {
-                  const viewport = sceneViewport(isMobile, aiOpen, aiWidth)
-                  if (diagram.kind === 'software') insertSoftwareDiagram(diagram.value, viewport)
-                  else insertHardwareDiagram(diagram.value, viewport)
-                }}
-                className="group min-h-24 rounded-xl border border-gray-200 p-2.5 text-left transition hover:border-[#6965db] hover:bg-[#f8f7ff] dark:border-[#3a3a3a] dark:hover:border-[#6965db] dark:hover:bg-[#29283a]"
+                key={image.name}
+                onClick={() => void onInsertImage(image)}
+                aria-label="Add image to canvas"
+                disabled={loadingImage !== null}
+                className="relative overflow-hidden rounded-lg bg-gray-100 transition hover:ring-2 hover:ring-[#6965db] disabled:opacity-60 dark:bg-[#2a2a2a]"
               >
-                <div className="mb-2 flex h-9 items-center justify-center rounded-lg bg-gray-50 text-lg dark:bg-[#262626]">
-                  {diagram.kind === 'software' ? (
-                    componentIcon(diagram.name)
-                  ) : (
-                    <span
-                      className="rounded px-2 py-0.5 font-mono text-[10px] font-bold text-[#212529]"
-                      style={{ backgroundColor: diagram.value.color }}
-                    >
-                      {diagram.value.symbol}
-                    </span>
-                  )}
-                </div>
-                <span className="block truncate text-xs font-medium text-[#343a40] dark:text-[#e5e5e5]">
-                  {diagram.name}
-                </span>
-                <span className="mt-1 block truncate text-[10px] text-gray-500">
-                  {diagram.category}
-                </span>
+                <img
+                  src={image.url}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-video w-full object-contain"
+                />
+                {loadingImage === image.url && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/50">
+                    <Loader2 size={18} className="animate-spin text-[#6965db]" />
+                  </span>
+                )}
               </button>
             ))}
           </div>
