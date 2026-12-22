@@ -32,7 +32,7 @@ export async function insertImageFile(
   const app = useAppStore.getState()
   const scene = useSceneStore.getState()
 
-  const maxDim = 480
+  const maxDim = 120
   const scale = Math.min(1, maxDim / Math.max(w, h))
   const width = Math.max(24, Math.round(w * scale))
   const height = Math.max(24, Math.round(h * scale))
