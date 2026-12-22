@@ -52,7 +52,11 @@ export async function insertImageFile(
 
   const name = file.name.replace(/\.[^.]+$/, '')
   const image = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl)
-  const label = createText(image.x, image.y + image.height + 8, name, { fontSize: 16 })
+  const label = createText(image.x, image.y + image.height + 8, name, {
+    fontSize: 16,
+    width,
+    textAlign: 'center',
+  })
   const inserted = options.avoidOverlap
     ? placeElementsWithoutOverlap([image, label], scene.elements, { x: cx, y: cy }, viewport)
     : [image, label]

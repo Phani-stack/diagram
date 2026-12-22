@@ -86,12 +86,17 @@ export function createText(
   x: number,
   y: number,
   text: string,
-  style?: { strokeColor?: string; fontSize?: number }
+  style?: {
+    strokeColor?: string
+    fontSize?: number
+    width?: number
+    textAlign?: 'left' | 'center' | 'right'
+  }
 ): ExcalidrawDataElement {
   return {
     id: generateId(),
     type: 'text',
-    x, y, width: 0, height: 0, angle: 0,
+    x, y, width: style?.width ?? 0, height: 0, angle: 0,
     strokeColor: style?.strokeColor ?? '#1e1e1e',
     backgroundColor: 'transparent',
     fillStyle: 'solid',
@@ -112,7 +117,7 @@ export function createText(
     text,
     fontSize: style?.fontSize ?? 20,
     fontFamily: 'Comic Sans MS',
-    textAlign: 'left',
+    textAlign: style?.textAlign ?? 'left',
     verticalAlign: 'top',
     containerId: null,
     bold: false,
