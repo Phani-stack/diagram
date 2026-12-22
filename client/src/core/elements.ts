@@ -212,8 +212,7 @@ export function createImage(
   y: number,
   w: number,
   h: number,
-  dataUrl: string,
-  name?: string
+  dataUrl: string
 ): ExcalidrawDataElement {
   return {
     ...baseElement(x, y, w, h, { backgroundColor: 'transparent' }),
@@ -222,7 +221,6 @@ export function createImage(
     scale: 1,
     rotation: 0,
     dataUrl,
-    ...(name ? { name } : {}),
   } as ExcalidrawDataElement
 }
 

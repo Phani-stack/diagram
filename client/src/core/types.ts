@@ -149,7 +149,6 @@ export interface ImageElement extends ElementBase {
   scale: number
   rotation?: number
   dataUrl?: string
-  name?: string
 }
 
 export interface FrameElement extends ElementBase {

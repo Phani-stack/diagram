@@ -125,7 +125,7 @@ export default function AssetLibraryPanel({
 }) {
   const [tab, setTab] = useState<'images' | 'diagrams'>('diagrams')
   const [query, setQuery] = useState('')
-  const [visibleImageCount, setVisibleImageCount] = useState(INITIAL_IMAGE_RESULTS)
+  const [visibleResultCount, setVisibleResultCount] = useState(INITIAL_IMAGE_RESULTS)
   const [error, setError] = useState('')
   const [loadingImage, setLoadingImage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -140,8 +140,12 @@ export default function AssetLibraryPanel({
     [query]
   )
   const visibleImages = useMemo(
-    () => filteredImages.slice(0, visibleImageCount),
-    [filteredImages, visibleImageCount]
+    () => filteredImages.slice(0, visibleResultCount),
+    [filteredImages, visibleResultCount]
+  )
+  const visibleDiagrams = useMemo(
+    () => filteredDiagrams.slice(0, visibleResultCount),
+    [filteredDiagrams, visibleResultCount]
   )
 
   if (!open) return null
@@ -191,7 +195,7 @@ export default function AssetLibraryPanel({
           onClick={() => {
             setTab('images')
             setQuery('')
-            setVisibleImageCount(INITIAL_IMAGE_RESULTS)
+            setVisibleResultCount(INITIAL_IMAGE_RESULTS)
             setError('')
           }}
           className={`flex h-9 items-center justify-center gap-2 rounded-lg text-sm ${
@@ -207,7 +211,7 @@ export default function AssetLibraryPanel({
           onClick={() => {
             setTab('diagrams')
             setQuery('')
-            setVisibleImageCount(INITIAL_IMAGE_RESULTS)
+            setVisibleResultCount(INITIAL_IMAGE_RESULTS)
             setError('')
           }}
           className={`flex h-9 items-center justify-center gap-2 rounded-lg text-sm ${
@@ -229,7 +233,7 @@ export default function AssetLibraryPanel({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
-              setVisibleImageCount(INITIAL_IMAGE_RESULTS)
+              setVisibleResultCount(INITIAL_IMAGE_RESULTS)
               setError('')
             }}
             placeholder={tab === 'images' ? 'Search images…' : 'Search diagrams…'}
@@ -240,7 +244,7 @@ export default function AssetLibraryPanel({
             <button
               onClick={() => {
                 setQuery('')
-                setVisibleImageCount(INITIAL_IMAGE_RESULTS)
+                setVisibleResultCount(INITIAL_IMAGE_RESULTS)
                 inputRef.current?.focus()
               }}
               title="Clear search"
@@ -299,7 +303,7 @@ export default function AssetLibraryPanel({
             </div>
             {visibleImages.length < filteredImages.length && (
               <button
-                onClick={() => setVisibleImageCount((count) => count + INITIAL_IMAGE_RESULTS)}
+                onClick={() => setVisibleResultCount((count) => count + INITIAL_IMAGE_RESULTS)}
                 className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:border-[#444] dark:text-gray-300 dark:hover:bg-[#2a2a2a]"
               >
                 Show more images
@@ -311,18 +315,31 @@ export default function AssetLibraryPanel({
             No diagrams match “{query}”.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            {filteredDiagrams.map(({ block }) => (
+          <>
+            <p className="mb-2 text-xs text-gray-400">
+              Showing {visibleDiagrams.length} of {filteredDiagrams.length} diagrams
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {visibleDiagrams.map(({ block }) => (
+                <button
+                  key={`${block.category}-${block.name}`}
+                  onClick={() => insertDiagram(block, sceneViewport(isMobile, aiOpen, aiWidth))}
+                  aria-label={`Add ${block.name} diagram to canvas`}
+                  className="overflow-hidden rounded-lg bg-gray-100 transition hover:ring-2 hover:ring-[#6965db] dark:bg-[#2a2a2a]"
+                >
+                  <DiagramThumbnail block={block} theme={theme} />
+                </button>
+              ))}
+            </div>
+            {visibleDiagrams.length < filteredDiagrams.length && (
               <button
-                key={`${block.category}-${block.name}`}
-                onClick={() => insertDiagram(block, sceneViewport(isMobile, aiOpen, aiWidth))}
-                aria-label="Add diagram to canvas"
-                className="overflow-hidden rounded-lg bg-gray-100 transition hover:ring-2 hover:ring-[#6965db] dark:bg-[#2a2a2a]"
+                onClick={() => setVisibleResultCount((count) => count + INITIAL_IMAGE_RESULTS)}
+                className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:border-[#444] dark:text-gray-300 dark:hover:bg-[#2a2a2a]"
               >
-                <DiagramThumbnail block={block} theme={theme} />
+                Show more diagrams
               </button>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
     </aside>

@@ -1,6 +1,6 @@
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
-import { createImage } from '../core/elements'
+import { createImage, createText } from '../core/elements'
 import { placeElementsWithoutOverlap, type SceneViewport } from './placement'
 
 function readAsDataURL(file: File): Promise<string> {
@@ -51,11 +51,12 @@ export async function insertImageFile(
   const cy = viewport.y + viewport.height / 2
 
   const name = file.name.replace(/\.[^.]+$/, '')
-  const el = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl, name)
+  const image = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl)
+  const label = createText(image.x, image.y + image.height + 8, name, { fontSize: 16 })
   const inserted = options.avoidOverlap
-    ? placeElementsWithoutOverlap([el], scene.elements, { x: cx, y: cy }, viewport)[0]
-    : el
+    ? placeElementsWithoutOverlap([image, label], scene.elements, { x: cx, y: cy }, viewport)
+    : [image, label]
   scene.pushHistory()
-  scene.setElements([...scene.elements, inserted])
-  app.setAppState({ activeTool: 'select', selectedElementIds: { [inserted.id]: true } })
+  scene.setElements([...scene.elements, ...inserted])
+  app.setAppState({ activeTool: 'select', selectedElementIds: { [inserted[0].id]: true } })
 }
