@@ -28,6 +28,7 @@ const DIAGRAMS = ENGINEERING_BLOCKS.map((block) => ({
     ].join(' ')
   ),
 }))
+const INITIAL_IMAGE_RESULTS = 48
 
 function DiagramThumbnail({ block, theme }: { block: EngineeringBlockDef; theme: 'light' | 'dark' }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -93,7 +94,7 @@ async function insertPngAsset(image: LibraryImage, viewport: SceneViewport) {
   if (!response.ok) throw new Error(`PNG load failed (${response.status})`)
   const blob = await response.blob()
   if (blob.type !== 'image/png') throw new Error('The local asset is not a PNG image')
-  await insertImageFile(new File([blob], `${image.name}.png`, { type: blob.type }), {
+  await insertImageFile(new File([blob], image.name, { type: blob.type }), {
     avoidOverlap: true,
     viewport,
   })
@@ -124,21 +125,23 @@ export default function AssetLibraryPanel({
 }) {
   const [tab, setTab] = useState<'images' | 'diagrams'>('diagrams')
   const [query, setQuery] = useState('')
+  const [visibleImageCount, setVisibleImageCount] = useState(INITIAL_IMAGE_RESULTS)
   const [error, setError] = useState('')
   const [loadingImage, setLoadingImage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const theme = useAppStore((state) => state.theme)
   const filteredImages = useMemo(
-    () =>
-      LIBRARY_IMAGES.filter(
-        (image) => !image.isDiagram && matchesLibraryImage(image, query)
-      ),
+    () => LIBRARY_IMAGES.filter((image) => matchesLibraryImage(image, query)),
     [query]
   )
   const filteredDiagrams = useMemo(
     () =>
       DIAGRAMS.filter((diagram) => matchesLibraryText(diagram.searchText, query)),
     [query]
+  )
+  const visibleImages = useMemo(
+    () => filteredImages.slice(0, visibleImageCount),
+    [filteredImages, visibleImageCount]
   )
 
   if (!open) return null
@@ -188,6 +191,7 @@ export default function AssetLibraryPanel({
           onClick={() => {
             setTab('images')
             setQuery('')
+            setVisibleImageCount(INITIAL_IMAGE_RESULTS)
             setError('')
           }}
           className={`flex h-9 items-center justify-center gap-2 rounded-lg text-sm ${
@@ -203,6 +207,7 @@ export default function AssetLibraryPanel({
           onClick={() => {
             setTab('diagrams')
             setQuery('')
+            setVisibleImageCount(INITIAL_IMAGE_RESULTS)
             setError('')
           }}
           className={`flex h-9 items-center justify-center gap-2 rounded-lg text-sm ${
@@ -224,6 +229,7 @@ export default function AssetLibraryPanel({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
+              setVisibleImageCount(INITIAL_IMAGE_RESULTS)
               setError('')
             }}
             placeholder={tab === 'images' ? 'Search images…' : 'Search diagrams…'}
@@ -234,6 +240,7 @@ export default function AssetLibraryPanel({
             <button
               onClick={() => {
                 setQuery('')
+                setVisibleImageCount(INITIAL_IMAGE_RESULTS)
                 inputRef.current?.focus()
               }}
               title="Clear search"
@@ -258,29 +265,47 @@ export default function AssetLibraryPanel({
             No images match “{query}”.
           </p>
         ) : tab === 'images' ? (
-          <div className="grid grid-cols-2 gap-2">
-            {filteredImages.map((image) => (
-              <button
-                key={image.name}
-                onClick={() => void onInsertImage(image)}
-                aria-label="Add image to canvas"
-                disabled={loadingImage !== null}
-                className="relative overflow-hidden rounded-lg bg-gray-100 transition hover:ring-2 hover:ring-[#6965db] disabled:opacity-60 dark:bg-[#2a2a2a]"
-              >
-                <img
-                  src={image.url}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-video w-full object-contain"
-                />
-                {loadingImage === image.url && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/50">
-                    <Loader2 size={18} className="animate-spin text-[#6965db]" />
+          <>
+            <p className="mb-2 text-xs text-gray-400">
+              Showing {visibleImages.length} of {filteredImages.length} images
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {visibleImages.map((image) => (
+                <button
+                  key={image.name}
+                  onClick={() => void onInsertImage(image)}
+                  aria-label={`Add ${image.name} to canvas`}
+                  disabled={loadingImage !== null}
+                  title={image.name}
+                  className="relative overflow-hidden rounded-lg bg-gray-100 text-left transition hover:ring-2 hover:ring-[#6965db] disabled:opacity-60 dark:bg-[#2a2a2a]"
+                >
+                  <img
+                    src={image.url}
+                    alt={image.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full object-contain"
+                  />
+                  <span className="block truncate px-2 py-1.5 text-xs text-gray-700 dark:text-gray-200">
+                    {image.name.replace(/\.png$/i, '')}
                   </span>
-                )}
+                  {loadingImage === image.url && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/50">
+                      <Loader2 size={18} className="animate-spin text-[#6965db]" />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            {visibleImages.length < filteredImages.length && (
+              <button
+                onClick={() => setVisibleImageCount((count) => count + INITIAL_IMAGE_RESULTS)}
+                className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:border-[#444] dark:text-gray-300 dark:hover:bg-[#2a2a2a]"
+              >
+                Show more images
               </button>
-            ))}
-          </div>
+            )}
+          </>
         ) : filteredDiagrams.length === 0 ? (
           <p className="py-8 text-center text-sm text-gray-400">
             No diagrams match “{query}”.

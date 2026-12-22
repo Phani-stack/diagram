@@ -201,6 +201,22 @@ export function renderStatic(
           ctx.translate(-cx, -cy)
         }
         ctx.drawImage(img, el.x, el.y, el.width || 0, el.height || 0)
+        if (el.name) {
+          const labelHeight = Math.min(24, Math.max(18, (el.height || 0) * 0.12))
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.82)'
+          ctx.fillRect(el.x, el.y + (el.height || 0) - labelHeight, el.width || 0, labelHeight)
+          ctx.fillStyle = '#1e1e1e'
+          ctx.font = `${Math.min(14, Math.max(10, labelHeight - 6))}px Arial, sans-serif`
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(
+            el.name,
+            el.x + 5,
+            el.y + (el.height || 0) - labelHeight / 2,
+            Math.max(0, (el.width || 0) - 10)
+          )
+          ctx.textBaseline = 'alphabetic'
+        }
       }
     } else {
       ctx.translate(el.x, el.y)

@@ -50,7 +50,8 @@ export async function insertImageFile(
   const cx = viewport.x + viewport.width / 2
   const cy = viewport.y + viewport.height / 2
 
-  const el = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl)
+  const name = file.name.replace(/\.[^.]+$/, '')
+  const el = createImage(cx - width / 2, cy - height / 2, width, height, dataUrl, name)
   const inserted = options.avoidOverlap
     ? placeElementsWithoutOverlap([el], scene.elements, { x: cx, y: cy }, viewport)[0]
     : el
