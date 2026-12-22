@@ -270,23 +270,22 @@ export function renderStatic(
     ctx.fillStyle = '#ffffff'
     ctx.strokeStyle = SELECTION_COLOR
     ctx.lineWidth = 1 / zoom
-    const singleLinear = sel.length === 1 && isLinear(sel[0])
-    if (singleLinear) {
-      // Endpoint handles for a single line/arrow.
-      const el = sel[0]
-      const path = getLinePath(el)
-      if (path.length >= 2) {
-        for (const p of [path[0], path[path.length - 1]]) {
-          const hx = el.x + p.x
-          const hy = el.y + p.y
-          ctx.beginPath()
-          ctx.arc(hx, hy, hs / 2, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.stroke()
-        }
-        // Bend handle for elbow arrows.
-        const routing = (el as { routing?: string }).routing
-        if (routing === 'elbow' && path.length === 4) {
+    const branchGroupId =
+      sel.length > 1 && sel[0].type === 'arrow' ? sel[0].branchGroupId : undefined
+    const branchSelection =
+      !!branchGroupId &&
+      sel.every((el) => el.type === 'arrow' && el.branchGroupId === branchGroupId)
+    if (branchSelection) {
+      for (const el of sel) {
+        if (el.type !== 'arrow') continue
+        const path = getLinePath(el)
+        if (path.length < 2) continue
+        const end = path[path.length - 1]
+        ctx.beginPath()
+        ctx.arc(el.x + end.x, el.y + end.y, hs / 2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        if (el.routing === 'elbow' && path.length === 4) {
           const bx = el.x + path[1].x
           const by = el.y + (path[1].y + path[2].y) / 2
           ctx.beginPath()
@@ -296,25 +295,52 @@ export function renderStatic(
         }
       }
     } else {
-      const bs = sel.map((el) => elementBox(el))
-      const ux = Math.min(...bs.map((b) => b.x))
-      const uy = Math.min(...bs.map((b) => b.y))
-      const ux1 = Math.max(...bs.map((b) => b.x + b.width))
-      const uy1 = Math.max(...bs.map((b) => b.y + b.height))
-      const midX = (ux + ux1) / 2
-      const midY = (uy + uy1) / 2
-      for (const [hx, hy] of [
-        [ux - pad, uy - pad],
-        [ux1 + pad, uy - pad],
-        [ux - pad, uy1 + pad],
-        [ux1 + pad, uy1 + pad],
-        [midX, uy - pad],
-        [midX, uy1 + pad],
-        [ux - pad, midY],
-        [ux1 + pad, midY],
-      ]) {
-        ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs)
-        ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs)
+      const singleLinear = sel.length === 1 && isLinear(sel[0])
+      if (singleLinear) {
+        // Endpoint handles for a single line/arrow.
+        const el = sel[0]
+        const path = getLinePath(el)
+        if (path.length >= 2) {
+          for (const p of [path[0], path[path.length - 1]]) {
+            const hx = el.x + p.x
+            const hy = el.y + p.y
+            ctx.beginPath()
+            ctx.arc(hx, hy, hs / 2, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.stroke()
+          }
+          // Bend handle for elbow arrows.
+          const routing = (el as { routing?: string }).routing
+          if (routing === 'elbow' && path.length === 4) {
+            const bx = el.x + path[1].x
+            const by = el.y + (path[1].y + path[2].y) / 2
+            ctx.beginPath()
+            ctx.arc(bx, by, hs / 2, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.stroke()
+          }
+        }
+      } else {
+        const bs = sel.map((el) => elementBox(el))
+        const ux = Math.min(...bs.map((b) => b.x))
+        const uy = Math.min(...bs.map((b) => b.y))
+        const ux1 = Math.max(...bs.map((b) => b.x + b.width))
+        const uy1 = Math.max(...bs.map((b) => b.y + b.height))
+        const midX = (ux + ux1) / 2
+        const midY = (uy + uy1) / 2
+        for (const [hx, hy] of [
+          [ux - pad, uy - pad],
+          [ux1 + pad, uy - pad],
+          [ux - pad, uy1 + pad],
+          [ux1 + pad, uy1 + pad],
+          [midX, uy - pad],
+          [midX, uy1 + pad],
+          [ux - pad, midY],
+          [ux1 + pad, midY],
+        ]) {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs)
+          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs)
+        }
       }
     }
   }

@@ -14,7 +14,7 @@ import { cloneElements } from '../core/clone'
 import { bindArrowEndpoints, bindingPoint, findBinding, updateBoundArrows } from '../core/binding'
 import { createElement, createText, createClass, classLayout, measureTextBox, fontStack } from '../core/elements'
 import { parseClipboardText } from '../lib/clipboard'
-import type { ExcalidrawDataElement, Point } from '../core/types'
+import type { ArrowElement, ExcalidrawDataElement, Point } from '../core/types'
 
 const DRAW_TOOLS = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'freedraw', 'curve'])
 const UML_NODE_TOOLS = new Set(['class', 'abstract', 'interface', 'enum', 'package', 'note'])
@@ -75,10 +75,25 @@ function getGroupMemberIds(
   elements: ExcalidrawDataElement[]
 ): string[] {
   const groupIds = new Set(element.groupIds ?? [])
-  if (groupIds.size === 0) return [element.id]
+  const branchGroupId = element.type === 'arrow' ? element.branchGroupId : undefined
+  if (groupIds.size === 0 && !branchGroupId) return [element.id]
   return elements
-    .filter((member) => member.groupIds.some((groupId) => groupIds.has(groupId)))
+    .filter(
+      (member) =>
+        member.groupIds.some((groupId) => groupIds.has(groupId)) ||
+        (!!branchGroupId &&
+          member.type === 'arrow' &&
+          member.branchGroupId === branchGroupId)
+    )
     .map((member) => member.id)
+}
+
+function isBranchArrowGroup(elements: ExcalidrawDataElement[]): elements is ArrowElement[] {
+  if (elements.length < 2 || elements.some((element) => element.type !== 'arrow')) return false
+  const branchGroupId = (elements[0] as ArrowElement).branchGroupId
+  return !!branchGroupId && elements.every(
+    (element) => element.type === 'arrow' && element.branchGroupId === branchGroupId
+  )
 }
 
 export default function Canvas() {
@@ -489,9 +504,15 @@ export default function Canvas() {
       if (activeTool === 'select' && !e.shiftKey) {
         if (selEls.length > 0) {
           const tol = 10 / zoom
-          // Endpoint handles for a single line/arrow (drag the ends).
-          if (selEls.length === 1 && (selEls[0].type === 'line' || selEls[0].type === 'arrow')) {
-            const el = selEls[0]
+          const branchSelection = isBranchArrowGroup(selEls)
+          const editableLinear =
+            branchSelection
+              ? selEls
+              : selEls.length === 1 &&
+                  (selEls[0].type === 'line' || selEls[0].type === 'arrow')
+                ? selEls
+                : []
+          for (const el of editableLinear) {
             const pts = (el as { points?: Point[] }).points ?? []
             if (pts.length >= 2) {
               const start = { x: el.x + pts[0].x, y: el.y + pts[0].y }
@@ -499,7 +520,7 @@ export default function Canvas() {
                 x: el.x + pts[pts.length - 1].x,
                 y: el.y + pts[pts.length - 1].y,
               }
-              if (Math.hypot(p.x - start.x, p.y - start.y) <= 14 / zoom) {
+              if (!branchSelection && Math.hypot(p.x - start.x, p.y - start.y) <= 14 / zoom) {
                 endpointState.current = {
                   id: el.id,
                   which: 'start',
@@ -539,36 +560,38 @@ export default function Canvas() {
               }
             }
           }
-          const box = unionBox(selEls)
-          const midX = box.x + box.width / 2
-          const midY = box.y + box.height / 2
-          const handles: {
-            h: 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
-            cx: number
-            cy: number
-          }[] = [
-            { h: 'nw', cx: box.x, cy: box.y },
-            { h: 'ne', cx: box.x + box.width, cy: box.y },
-            { h: 'sw', cx: box.x, cy: box.y + box.height },
-            { h: 'se', cx: box.x + box.width, cy: box.y + box.height },
-            { h: 'n', cx: midX, cy: box.y },
-            { h: 's', cx: midX, cy: box.y + box.height },
-            { h: 'w', cx: box.x, cy: midY },
-            { h: 'e', cx: box.x + box.width, cy: midY },
-          ]
-          for (const c of handles) {
-            if (Math.abs(p.x - c.cx) <= tol && Math.abs(p.y - c.cy) <= tol) {
-              resizeState.current = {
-                handle: c.h,
-                p0: p,
-                box,
-                els: selEls.map((el) => ({ id: el.id, snap: JSON.parse(JSON.stringify(el)) })),
-                oneDim: box.width < 4 ? 'x' : box.height < 4 ? 'y' : null,
-                started: false,
+          if (!branchSelection) {
+            const box = unionBox(selEls)
+            const midX = box.x + box.width / 2
+            const midY = box.y + box.height / 2
+            const handles: {
+              h: 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
+              cx: number
+              cy: number
+            }[] = [
+              { h: 'nw', cx: box.x, cy: box.y },
+              { h: 'ne', cx: box.x + box.width, cy: box.y },
+              { h: 'sw', cx: box.x, cy: box.y + box.height },
+              { h: 'se', cx: box.x + box.width, cy: box.y + box.height },
+              { h: 'n', cx: midX, cy: box.y },
+              { h: 's', cx: midX, cy: box.y + box.height },
+              { h: 'w', cx: box.x, cy: midY },
+              { h: 'e', cx: box.x + box.width, cy: midY },
+            ]
+            for (const c of handles) {
+              if (Math.abs(p.x - c.cx) <= tol && Math.abs(p.y - c.cy) <= tol) {
+                resizeState.current = {
+                  handle: c.h,
+                  p0: p,
+                  box,
+                  els: selEls.map((el) => ({ id: el.id, snap: JSON.parse(JSON.stringify(el)) })),
+                  oneDim: box.width < 4 ? 'x' : box.height < 4 ? 'y' : null,
+                  started: false,
+                }
+                setResizeHandle(c.h)
+                setIsResizing(true)
+                return
               }
-              setResizeHandle(c.h)
-              setIsResizing(true)
-              return
             }
           }
         }
@@ -1140,7 +1163,7 @@ export default function Canvas() {
     pushHistory()
     setElements([...elements, el])
     // New objects start from defaults — do not inherit the last edited style.
-    setAppState({ currentItemStyle: {}, currentArrowHead: 'none' })
+    setAppState({ currentItemStyle: {}, currentArrowHead: 'arrow' })
     if (el.type === 'class') {
       setAppState({ activeTool: toolLocked ? 'class' : 'select', selectedElementIds: { [el.id]: true } })
       setEditing({ id: el.id, field: 'title' })

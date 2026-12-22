@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { measureTextBox, FONT_FAMILIES } from '../core/elements'
+import { addElbowArrowBranch } from '../core/branching'
 import { clearDrawableCache } from '../render/roughCache'
 import { exportToPng } from '../lib/export'
 import { cloneElements } from '../core/clone'
-import type { ArrowHeadType, ExcalidrawDataElement } from '../core/types'
+import type { ArrowElement, ArrowHeadType, ExcalidrawDataElement } from '../core/types'
 
 const STROKE_COLORS = ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00']
 const BG_COLORS = ['transparent', '#ffffff', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99']
@@ -208,6 +209,27 @@ export default function PropertiesPanel({
   const roughness = first.roughness ?? 1
   const opacity = first.opacity ?? 100
   const arrowSelected = selected.find((el) => el.type === 'arrow')
+  const selectedArrows = selected.filter((el): el is ArrowElement => el.type === 'arrow')
+  const selectedBranchGroupId =
+    selectedArrows.length > 0 &&
+    selectedArrows[0].branchGroupId &&
+    selectedArrows.every((el) => el.branchGroupId === selectedArrows[0].branchGroupId)
+      ? selectedArrows[0].branchGroupId
+      : undefined
+  const branchArrows = selectedArrows[0]
+    ? elements.filter(
+        (el): el is ArrowElement =>
+          el.type === 'arrow' &&
+          !el.isDeleted &&
+          (selectedBranchGroupId
+            ? el.branchGroupId === selectedBranchGroupId
+            : el.id === selectedArrows[0].id)
+      )
+    : []
+  const canManageBranches =
+    selected.length === selectedArrows.length &&
+    selectedArrows.length > 0 &&
+    (selectedArrows.length === 1 || !!selectedBranchGroupId)
   const lineSelected = selected.find((el) => el.type === 'arrow' || el.type === 'line')
   const currentRouting =
     (lineSelected as { routing?: 'straight' | 'elbow' | 'curved' } | undefined)?.routing ??
@@ -302,6 +324,50 @@ export default function PropertiesPanel({
             : el
         )
     )
+  }
+
+  const addBranch = () => {
+    if (!canManageBranches || branchArrows.length === 0) return
+    const result = addElbowArrowBranch(branchArrows)
+    const updates = new Map(result.branches.map((branch) => [branch.id, branch]))
+    pushHistory()
+    setElements([
+      ...useSceneStore
+        .getState()
+        .elements.map((el) => (updates.has(el.id) ? updates.get(el.id)! : el)),
+      result.addedBranch,
+    ])
+    const selectedIds: Record<string, true> = {}
+    ;[...result.branches, result.addedBranch].forEach((branch) => {
+      selectedIds[branch.id] = true
+    })
+    setAppState({ selectedElementIds: selectedIds })
+  }
+
+  const removeBranch = () => {
+    if (!selectedBranchGroupId || branchArrows.length <= 1) return
+    const removedId = branchArrows[branchArrows.length - 1].id
+    const remaining = branchArrows
+      .filter((branch) => branch.id !== removedId)
+      .map((branch) => {
+        if (branchArrows.length > 2) return branch
+        const unbranched = { ...branch }
+        delete unbranched.branchGroupId
+        return unbranched
+      })
+    const updates = new Map(remaining.map((branch) => [branch.id, branch]))
+    pushHistory()
+    setElements(
+      useSceneStore
+        .getState()
+        .elements.filter((el) => el.id !== removedId)
+        .map((el) => (updates.has(el.id) ? updates.get(el.id)! : el))
+    )
+    const selectedIds: Record<string, true> = {}
+    remaining.forEach((branch) => {
+      selectedIds[branch.id] = true
+    })
+    setAppState({ selectedElementIds: selectedIds })
   }
 
   const applyTextStyle = (field: 'bold' | 'italic' | 'underline' | 'strike') => {
@@ -571,7 +637,7 @@ export default function PropertiesPanel({
         </>
       )}
 
-      {lineSelected && (
+      {lineSelected && !selectedBranchGroupId && (
         <>
           <SectionLabel label="Routing" />
           <div className="flex gap-1 mb-3">
@@ -606,6 +672,34 @@ export default function PropertiesPanel({
               </OptionButton>
             ))}
           </div>
+          {canManageBranches && (
+            <>
+              <SectionLabel label="Branched elbow" value={`${branchArrows.length} branches`} />
+              <div className="flex gap-1 mb-2">
+                <OptionButton
+                  title="Add an elbow branch from the same source"
+                  active={false}
+                  onClick={addBranch}
+                  className="flex-1"
+                >
+                  Add branch
+                </OptionButton>
+                {selectedBranchGroupId && branchArrows.length > 1 && (
+                  <OptionButton
+                    title="Remove the last branch"
+                    active={false}
+                    onClick={removeBranch}
+                    className="flex-1 hover:!bg-red-50 hover:!text-red-600"
+                  >
+                    Remove branch
+                  </OptionButton>
+                )}
+              </div>
+              <p className="mb-3 text-[11px] text-gray-400 dark:text-gray-500">
+                Drag a bend handle on the canvas to adjust each route.
+              </p>
+            </>
+          )}
           <SectionLabel label="Arrowhead (start)" />
           <div className="flex gap-1 mb-3">
             {HEADS.map((h) => (

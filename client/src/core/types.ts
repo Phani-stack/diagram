@@ -106,6 +106,7 @@ export interface ArrowElement extends ElementBase {
   routing?: ArrowRouting
   bend?: number
   elbowed?: boolean
+  branchGroupId?: string
   fixedSegments?: FixedSegment[]
   startIsSpecial?: boolean
   endIsSpecial?: boolean

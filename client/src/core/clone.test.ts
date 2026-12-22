@@ -14,4 +14,19 @@ describe('cloneElements', () => {
     expect(clones[0].groupIds[0]).not.toBe('original-group')
     expect(clones[1].groupIds[0]).toBe(clones[0].groupIds[0])
   })
+
+  it('remaps branch ids while preserving branches in cloned arrows', () => {
+    const first = createElement('arrow', 0, 0, 20, 20) as import('./types').ArrowElement
+    const second = createElement('arrow', 0, 0, 20, 40) as import('./types').ArrowElement
+    first.branchGroupId = 'original-branch'
+    second.branchGroupId = 'original-branch'
+
+    const clones = cloneElements([first, second])
+
+    expect(clones[0].type).toBe('arrow')
+    expect(clones[1].type).toBe('arrow')
+    if (clones[0].type !== 'arrow' || clones[1].type !== 'arrow') return
+    expect(clones[0].branchGroupId).not.toBe('original-branch')
+    expect(clones[1].branchGroupId).toBe(clones[0].branchGroupId)
+  })
 })
